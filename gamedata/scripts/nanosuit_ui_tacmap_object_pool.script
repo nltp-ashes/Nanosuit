@@ -96,6 +96,7 @@ function ui_tacmap_object_pool:game_object_on_net_destroy(obj)
     local id = obj:id()
     self.m_pool[id] = nil
     self.m_drawable_pool[id] = nil
+    self.m_relevant[id] = nil
 end
 
 function ui_tacmap_object_pool:is_valid(obj, validators)
