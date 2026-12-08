@@ -2,7 +2,7 @@
 ---                                                                                                                  ---
 ---    Original Author(s) : NLTP_ASHES                                                                               ---
 ---    Edited : N/A                                                                                                  ---
----    Date : 07/10/2026                                                                                             ---
+---    Date : 08/12/2026                                                                                             ---
 ---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
 ---                                                                                                                  ---
 ---    Script used to handle the Nanosuit tactical map background map UI.                                            ---
@@ -98,20 +98,20 @@ function ui_tacmap_map:update_icons()
         return
     end
 
-    for id, obj in self.m_object_pool:iterate_relevant(self.m_range) do
-        if not self.m_tracked_objects[id] then
-            self.m_tracked_objects[id] = nanosuit_ui_tacmap_icon.ui_tacmap_icon(self, self.m_ui_map)
-        end
-        local world_pos = obj:position()
-        local world_dir = obj:direction()
-        local hud_pos = self:pos_world_to_tacmap(world_pos)
-        local task_target_info = self.m_object_pool.m_task_targets_cache[obj:id()]
+    local cam_pos = device().cam_pos
+    local cam_dir = device().cam_dir
+    local cam_dir_xz = vector():set(cam_dir.x, 0, cam_dir.z):normalize()
+    local task_targets = self.m_object_pool.m_task_targets_cache
+
+    for id, obj in self.m_object_pool:iterate_relevant(self.m_range, cam_pos) do
+        local hud_pos = self:pos_world_to_tacmap(obj:position(), cam_pos, cam_dir_xz)
+        local task_target_info = task_targets[id]
         if self:is_within_bounds(hud_pos) then
-            local hud_dir = self:dir_world_to_tacmap(world_dir)
-            self.m_tracked_objects[id]:update_in_bounds(obj, hud_pos, hud_dir, task_target_info)
-        elseif self.m_object_pool.m_task_targets_cache[obj:id()] then
+            local hud_dir = self:dir_world_to_tacmap(obj:direction(), cam_dir_xz)
+            self:get_icon(id):update_in_bounds(obj, hud_pos, hud_dir, task_target_info)
+        elseif task_target_info then
             local edge_hud_pos, edge_hud_dir = self:get_bounds_intersection(hud_pos)
-            self.m_tracked_objects[id]:update_out_of_bounds(obj, edge_hud_pos, edge_hud_dir, task_target_info)
+            self:get_icon(id):update_out_of_bounds(obj, edge_hud_pos, edge_hud_dir, task_target_info)
         end
     end
 
@@ -123,6 +123,13 @@ function ui_tacmap_map:update_icons()
             self.m_tracked_objects[id] = nil
         end
     end
+end
+
+function ui_tacmap_map:get_icon(id)
+    if not self.m_tracked_objects[id] then
+        self.m_tracked_objects[id] = nanosuit_ui_tacmap_icon.ui_tacmap_icon(self, self.m_ui_map)
+    end
+    return self.m_tracked_objects[id]
 end
 
 function ui_tacmap_map:get_resolution(range, center, bounds)
@@ -146,13 +153,13 @@ end
 
 -- Anything past this point has been vibe coded and I would gladly take contributions from someone who actually knows vectorial math to replace it
 
-function ui_tacmap_map:pos_world_to_tacmap(pos)
+function ui_tacmap_map:pos_world_to_tacmap(pos, cam_pos, cam_dir_xz)
     -- Translate distance from world space to tacmap space
-    local distance_world = distance_2d(device().cam_pos, pos)
+    local distance_world = distance_2d(cam_pos, pos)
     local distance_tacmap = distance_world * self.m_resolution
 
     -- Get angle from player to target in tacmap space
-    local angle = self:get_heading(pos) -- angle in radians
+    local angle = self:get_heading(pos, cam_pos, cam_dir_xz) -- angle in radians
 
     -- Calculate the x and y coordinates on the tacmap relative to self.m_player
     local x = self.m_player.x + (distance_tacmap / nanosuit_utils.screen_scale_w) * math.sin(angle)
@@ -163,17 +170,16 @@ function ui_tacmap_map:pos_world_to_tacmap(pos)
     return vector2():set(x - wnd_pos.x, y - wnd_pos.y)
 end
 
-function ui_tacmap_map:dir_world_to_tacmap(dir)
-    -- Project both directions onto XZ plane
-    local player_dir_xz = vector():set(device().cam_dir.x, 0, device().cam_dir.z):normalize()
+function ui_tacmap_map:dir_world_to_tacmap(dir, cam_dir_xz)
+    -- Project the object direction onto XZ plane (cam_dir_xz is the player camera direction, already projected)
     local obj_dir_xz = vector():set(dir.x, 0, dir.z):normalize()
 
     -- Compute angle between object direction and player camera direction
-    local dot_product = player_dir_xz:dotproduct(obj_dir_xz)
+    local dot_product = cam_dir_xz:dotproduct(obj_dir_xz)
     local angle = math.acos(clamp(dot_product, -1, 1))
 
     -- Determine sign using cross product (invert sign logic for HUD convention)
-    local cross_product = player_dir_xz.x * obj_dir_xz.z - player_dir_xz.z * obj_dir_xz.x
+    local cross_product = cam_dir_xz.x * obj_dir_xz.z - cam_dir_xz.z * obj_dir_xz.x
     if cross_product < 0 then
         angle = -angle
     end
@@ -181,20 +187,19 @@ function ui_tacmap_map:dir_world_to_tacmap(dir)
     return angle
 end
 
-function ui_tacmap_map:get_heading(pos)
+function ui_tacmap_map:get_heading(pos, cam_pos, cam_dir_xz)
     -- Calculate the vector from the player to the target
-    local to_target = vector():sub(pos, device().cam_pos)
+    local to_target = vector():sub(pos, cam_pos)
 
-    -- Normalize the player's direction and the target vector on the xz plane
-    local player_dir_xz = vector():set(device().cam_dir.x, 0, device().cam_dir.z):normalize()
+    -- Normalize the target vector on the xz plane (cam_dir_xz is the player camera direction, already projected)
     local to_target_xz = vector():set(to_target.x, 0, to_target.z):normalize()
 
     -- Calculate the angle using the dot product
-    local dot_product = player_dir_xz:dotproduct(to_target_xz)
+    local dot_product = cam_dir_xz:dotproduct(to_target_xz)
     local angle = math.acos(clamp(dot_product, -1, 1)) -- Clamp to avoid precision errors
 
     -- Determine the sign of the angle using the cross product
-    local cross_product = player_dir_xz.x * to_target_xz.z - player_dir_xz.z * to_target_xz.x
+    local cross_product = cam_dir_xz.x * to_target_xz.z - cam_dir_xz.z * to_target_xz.x
     if cross_product > 0 then
         angle = -angle
     end
