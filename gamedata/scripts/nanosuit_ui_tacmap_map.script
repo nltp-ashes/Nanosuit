@@ -2,7 +2,7 @@
 ---                                                                                                                  ---
 ---    Original Author(s) : NLTP_ASHES                                                                               ---
 ---    Edited : N/A                                                                                                  ---
----    Date : 07/10/2026                                                                                             ---
+---    Date : 09/12/2026                                                                                             ---
 ---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
 ---                                                                                                                  ---
 ---    Script used to handle the Nanosuit tactical map background map UI.                                            ---
@@ -98,20 +98,17 @@ function ui_tacmap_map:update_icons()
         return
     end
 
+    local task_targets = self.m_object_pool.m_task_targets_cache
+
     for id, obj in self.m_object_pool:iterate_relevant(self.m_range) do
-        if not self.m_tracked_objects[id] then
-            self.m_tracked_objects[id] = nanosuit_ui_tacmap_icon.ui_tacmap_icon(self, self.m_ui_map)
-        end
-        local world_pos = obj:position()
-        local world_dir = obj:direction()
-        local hud_pos = self:pos_world_to_tacmap(world_pos)
-        local task_target_info = self.m_object_pool.m_task_targets_cache[obj:id()]
+        local hud_pos = self:pos_world_to_tacmap(obj:position())
+        local task_target_info = task_targets[id]
         if self:is_within_bounds(hud_pos) then
-            local hud_dir = self:dir_world_to_tacmap(world_dir)
-            self.m_tracked_objects[id]:update_in_bounds(obj, hud_pos, hud_dir, task_target_info)
-        elseif self.m_object_pool.m_task_targets_cache[obj:id()] then
+            local hud_dir = self:dir_world_to_tacmap(obj:direction())
+            self:get_icon(id):update_in_bounds(obj, hud_pos, hud_dir, task_target_info)
+        elseif task_target_info then
             local edge_hud_pos, edge_hud_dir = self:get_bounds_intersection(hud_pos)
-            self.m_tracked_objects[id]:update_out_of_bounds(obj, edge_hud_pos, edge_hud_dir, task_target_info)
+            self:get_icon(id):update_out_of_bounds(obj, edge_hud_pos, edge_hud_dir, task_target_info)
         end
     end
 
@@ -123,6 +120,13 @@ function ui_tacmap_map:update_icons()
             self.m_tracked_objects[id] = nil
         end
     end
+end
+
+function ui_tacmap_map:get_icon(id)
+    if not self.m_tracked_objects[id] then
+        self.m_tracked_objects[id] = nanosuit_ui_tacmap_icon.ui_tacmap_icon(self, self.m_ui_map)
+    end
+    return self.m_tracked_objects[id]
 end
 
 function ui_tacmap_map:get_resolution(range, center, bounds)

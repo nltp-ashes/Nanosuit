@@ -5,5 +5,6 @@
 **• Additions :**
 
 **• Changes :**
+> - Improved the tactical map's performance (about 3x cheaper to update);
 
 **• Bug fixes :**
