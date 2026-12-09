@@ -38,7 +38,6 @@ function ui_tacmap_object_pool:__init()
     }
     self.m_pool = {}
     self.m_drawable_pool = {}
-    self.m_relevant = {}
     self.m_task_targets_cache = {}
     self.m_task_targets_cache_last_update = 0
     self.m_task_targets_cache_update_rate = 2000 -- 0.5 Hz
@@ -96,7 +95,6 @@ function ui_tacmap_object_pool:game_object_on_net_destroy(obj)
     local id = obj:id()
     self.m_pool[id] = nil
     self.m_drawable_pool[id] = nil
-    self.m_relevant[id] = nil
 end
 
 function ui_tacmap_object_pool:is_valid(obj, validators)
@@ -110,10 +108,7 @@ end
 
 function ui_tacmap_object_pool:iterate_relevant(range, cam_pos)
     local range_sqr = range * range
-    local relevant = self.m_relevant
-    for id in pairs(relevant) do
-        relevant[id] = nil
-    end
+    local relevant = {}
     for id, obj in pairs(self.m_drawable_pool) do
         if obj:position():distance_to_sqr(cam_pos) <= range_sqr then
             relevant[id] = obj
