@@ -1,0 +1,30 @@
+name: Feature
+description: Something the addon never did.
+type: Feature
+body:
+  - type: textarea
+    id: concept
+    attributes:
+      label: Concept
+      description: What is missing today, and the idea in a sentence or two.
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: Change
+      description: What the feature does. Concise bullets.
+      value: |
+        - 
+    validations:
+      required: true
+  - type: textarea
+    id: open-questions
+    attributes:
+      label: Open questions
+      description: Undecided points. Leave empty if none.
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Status (idea, planned, blocked), related issues, branches, inspiration.

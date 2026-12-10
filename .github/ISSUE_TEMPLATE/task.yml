@@ -1,0 +1,25 @@
+name: Task
+description: Planned work that isn't fixing anything (finishing, refactoring, tooling, docs).
+type: Task
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What this work achieves, and where things stand today.
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: Change
+      description: The steps. Concise bullets.
+      value: |
+        - 
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Related issues, branches, files, constraints.
