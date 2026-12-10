@@ -1,0 +1,26 @@
+name: Bug
+description: Something is broken or behaves worse than it should (performance included).
+type: Bug
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: |
+        What goes wrong, and when. Concise bullets.
+        Include steps to reproduce, and what you expected instead.
+      value: |
+        - 
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: Change
+      description: The fix, if known. Leave empty otherwise.
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: |
+        Addon and Modded Exes versions, other addons involved, log excerpts, screenshots, leads in the code.
