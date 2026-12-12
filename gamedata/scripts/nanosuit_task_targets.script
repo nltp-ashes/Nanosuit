@@ -1,0 +1,109 @@
+---==================================================================================================================---
+---                                                                                                                  ---
+---    Original Author(s) : NLTP_ASHES                                                                               ---
+---    Edited : N/A                                                                                                  ---
+---    Date : 12/12/2026                                                                                             ---
+---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
+---                                                                                                                  ---
+---    Script used to find where the player's active tasks point to on the current level.                            ---
+---                                                                                                                  ---
+---    Targets are resolved through server objects, so a target shows whether it is online or offline. A target held ---
+---    in an inventory points to its outermost holder, and a target on another level points to the level changer     ---
+---    that starts the shortest route to it. A target the player holds points nowhere.                               ---
+---                                                                                                                  ---
+---==================================================================================================================---
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Constants, global variables and imported functions
+-- ---------------------------------------------------------------------------------------------------------------------
+
+-- Constants
+local NO_PARENT = 65535
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Task targets class
+-- ---------------------------------------------------------------------------------------------------------------------
+
+class "task_targets"
+
+function task_targets:__init()
+    -- Variables
+    self.m_route_planner = nanosuit_route_planner.route_planner()
+end
+
+function task_targets:__finalize()
+end
+
+--- Function used to get the targets of every active task, and of the guide task.
+--- @return table for each target ID on the current level, true when at least one storyline task points to it
+function task_targets:get_all()
+    local targets = {}
+
+    -- Real game tasks
+    local tm = task_manager.get_task_manager()
+    for tsk_id, tsk in pairs(tm.task_info) do
+        local id = self:get_task_target(tsk_id, tsk)
+        if id then
+            targets[id] = targets[id] or tsk.storyline or false
+        end
+    end
+
+    -- Guide task
+    local guide = tasks_guide.curr_guid
+    local id = guide and guide.id_smart and self:get_object_target(guide.id_smart)
+    if id then
+        targets[id] = targets[id] or false
+    end
+
+    return targets
+end
+
+function task_targets:get_task_target(tsk_id, tsk)
+    -- Tasks in task_manager.task_info can be completed but not yet removed
+    if db.actor:get_task(tsk_id, true) == nil then
+        return nil
+    end
+    return tsk.current_target and self:get_object_target(tsk.current_target)
+end
+
+function task_targets:get_object_target(id)
+    -- The object can be gone already, since task_manager updates slowly
+    local se_obj = alife_object(id)
+    if not se_obj then
+        return nil
+    end
+
+    -- Point to the outermost holder of an item
+    while se_obj.parent_id ~= NO_PARENT do
+        local se_parent = alife_object(se_obj.parent_id)
+        if not se_parent then
+            break
+        end
+        se_obj = se_parent
+    end
+    if se_obj.id == AC_ID then
+        return nil
+    end
+
+    if simulation_objects.is_on_the_same_level(alife():actor(), se_obj) then
+        return se_obj.id
+    end
+    return self:get_level_changer_towards(se_obj)
+end
+
+function task_targets:get_level_changer_towards(se_obj)
+    local lid = game_graph():vertex(se_obj.m_game_vertex_id):level_id()
+    local tgt_level = lid and lid < 50 and alife():level_name(lid)
+
+    -- Levels added by addons that did not register in txr_routes have no route to plan through
+    local src_map = txr_routes.sec_to_map[level.name()]
+    local tgt_map = tgt_level and txr_routes.sec_to_map[tgt_level]
+    if not src_map or not tgt_map then
+        return nil
+    end
+
+    local plan = self.m_route_planner:get_plan(src_map, tgt_map)
+    local lcs = plan and txr_routes.get_route(plan[1], plan[2])
+    local lc_se = lcs and get_story_se_object(lcs[1])
+    return lc_se and lc_se.id
+end

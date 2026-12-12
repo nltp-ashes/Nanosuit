@@ -23,7 +23,7 @@ function tacmap_source_tasks:__init()
     -- Variables
     self.m_update_rate = 2000 -- 0.5 Hz
     self.m_markers = {}
-    self.m_route_plans = {}
+    self.m_task_targets = nanosuit_task_targets.task_targets()
 end
 
 function tacmap_source_tasks:__finalize()
@@ -35,10 +35,10 @@ end
 function tacmap_source_tasks:update()
     self.m_markers = {}
 
-    for id, info in pairs(nanosuit_utils.get_all_task_targets(self.m_route_plans)) do
+    for id, primary in pairs(self.m_task_targets:get_all()) do
         self.m_markers["task:" .. id] = {
             anchor = nanosuit_tacmap_anchor_object.tacmap_anchor_object(id),
-            style = info.primary and "task_primary" or "task_secondary"
+            style = primary and "task_primary" or "task_secondary"
         }
     end
 end
