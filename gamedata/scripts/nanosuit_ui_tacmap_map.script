@@ -60,10 +60,14 @@ function ui_tacmap_map:Update()
 
     CUIScriptWnd.Update(self)
 
-    self:update_map()
+    local enabled = self.m_parent:is_enabled()
+    self:update_map(enabled)
 
-    if not self.m_parent:is_enabled() then
-        self:release_markers()
+    -- Markers are kept while the tacmap is off : only their layers are hidden
+    for _, ui_layer in pairs(self.m_ui_layers) do
+        ui_layer:Show(enabled)
+    end
+    if not enabled then
         return
     end
 
@@ -71,8 +75,8 @@ function ui_tacmap_map:Update()
     self:update_markers()
 end
 
-function ui_tacmap_map:update_map()
-    if not self.m_parent:is_enabled() then
+function ui_tacmap_map:update_map(enabled)
+    if not enabled then
         self.m_ui_map:InitTexture("ui_nanosuit_tacmap_map_malfunction")
         self.m_ui_map:SetTextureColor(self.m_theme.shared.background)
         return
