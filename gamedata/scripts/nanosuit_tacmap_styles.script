@@ -1,0 +1,99 @@
+---==================================================================================================================---
+---                                                                                                                  ---
+---    Original Author(s) : NLTP_ASHES                                                                               ---
+---    Edited : N/A                                                                                                  ---
+---    Date : 12/12/2026                                                                                             ---
+---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
+---                                                                                                                  ---
+---    Script used to declare how each kind of marker looks on the Nanosuit tactical map.                            ---
+---                                                                                                                  ---
+---    A marker only names its style, and this file is the one place that knows what that style looks like. Other    ---
+---    addons add their own styles through register(name, style), the same call Nanosuit uses for its own. A style   ---
+---    is a table with these fields :                                                                                ---
+---                                                                                                                  ---
+---    - texture : the icon's texture                                                                                ---
+---    - color : a function taking the suit's theme and returning a color, ignoring the theme for a fixed color      ---
+---    - size : a vector2, in UI units                                                                               ---
+---    - rotates : true to turn the icon to the anchor's direction                                                   ---
+---    - edge_texture : the arrow pinned to the map's edge when the marker is out of range, or nil to hide it        ---
+---      instead                                                                                                     ---
+---    - layer : one of LAYERS, later layers are drawn on top                                                        ---
+---                                                                                                                  ---
+---==================================================================================================================---
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Constants, global variables and imported functions
+-- ---------------------------------------------------------------------------------------------------------------------
+
+-- Constants
+LAYERS = { "object", "waypoint", "task" }
+
+-- Globals
+local styles = {}
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- General functions
+-- ---------------------------------------------------------------------------------------------------------------------
+
+--- Function used to declare a style, or replace an existing one with the same name.
+--- @param name string
+--- @param style table
+--- @return nil
+function register(name, style)
+    local valid_layer = false
+    for _, layer in ipairs(LAYERS) do
+        valid_layer = valid_layer or layer == style.layer
+    end
+    if not valid_layer then
+        error(string.format("nanosuit_tacmap_styles.register : style '%s' has an unknown layer '%s'", name, tostring(style.layer)))
+    end
+    styles[name] = style
+end
+
+--- Function used to get a style by its name. Asking for a style that was never registered is an error.
+--- @param name string
+--- @return table
+function get(name)
+    local style = styles[name]
+    if not style then
+        error(string.format("nanosuit_tacmap_styles.get : unknown style '%s'", tostring(name)))
+    end
+    return style
+end
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Built-in styles
+-- ---------------------------------------------------------------------------------------------------------------------
+
+local function creature_style(texture, color, size, rotates)
+    return {
+        texture = texture,
+        color = color,
+        size = size,
+        rotates = rotates,
+        edge_texture = nil,
+        layer = "object"
+    }
+end
+
+local function task_style(color)
+    return {
+        texture = "ui_nanosuit_tacmap_task_point",
+        color = color,
+        size = vector2():set(10, 10),
+        rotates = false,
+        edge_texture = "ui_nanosuit_tacmap_task_arrow",
+        layer = "task"
+    }
+end
+
+register("creature_stalker_friend", creature_style("ui_nanosuit_tacmap_object", function(theme) return theme.shared.relations[game_object.friend] end, vector2():set(10, 10), true))
+register("creature_stalker_neutral", creature_style("ui_nanosuit_tacmap_object", function(theme) return theme.shared.relations[game_object.neutral] end, vector2():set(10, 10), true))
+register("creature_stalker_enemy", creature_style("ui_nanosuit_tacmap_object", function(theme) return theme.shared.relations[game_object.enemy] end, vector2():set(10, 10), true))
+register("creature_mutant", creature_style("ui_nanosuit_tacmap_object", function(theme) return theme.tacmap.icon_default end, vector2():set(10, 10), true))
+register("creature_corpse", creature_style("ui_nanosuit_tacmap_body", function(theme) return theme.tacmap.icon_default end, vector2():set(10, 10), false))
+register("creature_corpse_looted", creature_style("ui_nanosuit_tacmap_body", function(theme) return theme.tacmap.icon_looted end, vector2():set(10, 10), false))
+register("creature_vehicle", creature_style("ui_nanosuit_tacmap_vehicle", function(theme) return theme.tacmap.icon_default end, vector2():set(15, 15), true))
+
+register("task_primary", task_style(function(theme) return theme.tacmap.icon_primary_task end))
+register("task_secondary", task_style(function(theme) return theme.tacmap.icon_secondary_task end))

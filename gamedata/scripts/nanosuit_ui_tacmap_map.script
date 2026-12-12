@@ -5,7 +5,7 @@
 ---    Date : 12/12/2026                                                                                             ---
 ---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
 ---                                                                                                                  ---
----    Script used to handle the Nanosuit tactical map background map UI.                                            ---
+---    Script used to draw the markers of the Nanosuit tactical map's sources onto its map.                          ---
 ---                                                                                                                  ---
 ---==================================================================================================================---
 
@@ -19,36 +19,36 @@
 
 class "ui_tacmap_map" (CUIScriptWnd)
 
-function ui_tacmap_map:__init(parent, projection, range) super()
+function ui_tacmap_map:__init(parent, projection, sources) super()
     -- Variables
     self.m_parent = parent
+    self.m_theme = parent.m_parent.m_theme
     self.m_projection = projection
-    self.m_range = range
+    self.m_sources = sources
+    self.m_source_last_updates = {}
     self.m_last_update = 0
     self.m_update_rate = 1 / 30 * 1000 -- 30 Hz
-    self.m_tracked_objects = {}
-    self.m_task_arrows = {}
-
-    self.m_object_pool = nanosuit_ui_tacmap_object_pool.ui_tacmap_object_pool()
+    self.m_markers = {}
 
     -- Build UI
     self.m_ui_map = self.m_parent.m_xml:InitStatic("map", self)
     self.m_ui_map:InitTexture("ui_nanosuit_tacmap_map")
-    self.m_ui_map:SetTextureColor(self.m_parent.m_parent.m_theme.tacmap.map_bg)
+    self.m_ui_map:SetTextureColor(self.m_theme.tacmap.map_bg)
     nanosuit_utils.scale_ui_element(self.m_ui_map, true, true, "left")
+
+    -- One container per layer, created in layer order, so that later layers are always drawn on top
+    self.m_ui_layers = {}
+    for _, layer in ipairs(nanosuit_tacmap_styles.LAYERS) do
+        self.m_ui_layers[layer] = self.m_parent.m_xml:InitStatic("layer", self.m_ui_map)
+    end
 end
 
 function ui_tacmap_map:__finalize()
 end
 
 function ui_tacmap_map:destroy()
+    self:release_markers()
     self.m_parent = nil
-    self.m_object_pool:destroy()
-
-    for id in pairs(self.m_tracked_objects) do
-        self.m_tracked_objects[id]:destroy(self.m_ui_map)
-        self.m_tracked_objects[id] = nil
-    end
 end
 
 function ui_tacmap_map:Update()
@@ -60,64 +60,101 @@ function ui_tacmap_map:Update()
 
     CUIScriptWnd.Update(self)
 
-    self.m_object_pool:update()
-
     self:update_map()
-    self:update_icons()
+
+    if not self.m_parent:is_enabled() then
+        self:release_markers()
+        return
+    end
+
+    self:update_sources(tg)
+    self:update_markers()
 end
 
 function ui_tacmap_map:update_map()
     if not self.m_parent:is_enabled() then
         self.m_ui_map:InitTexture("ui_nanosuit_tacmap_map_malfunction")
-        self.m_ui_map:SetTextureColor(self.m_parent.m_parent.m_theme.shared.background)
+        self.m_ui_map:SetTextureColor(self.m_theme.shared.background)
         return
     end
 
     self.m_ui_map:InitTexture("ui_nanosuit_tacmap_map")
-    self.m_ui_map:SetTextureColor(self.m_parent.m_parent.m_theme.tacmap.map_bg)
+    self.m_ui_map:SetTextureColor(self.m_theme.tacmap.map_bg)
 end
 
-function ui_tacmap_map:update_icons()
-    if not self.m_parent:is_enabled() then
-        for id in pairs(self.m_tracked_objects) do
-            self.m_tracked_objects[id]:destroy(self.m_ui_map)
-            self.m_tracked_objects[id] = nil
+function ui_tacmap_map:update_sources(tg)
+    for i, source in ipairs(self.m_sources) do
+        local last_update = self.m_source_last_updates[i]
+        if not last_update or tg - last_update >= source.m_update_rate then
+            self.m_source_last_updates[i] = tg
+            source:update()
         end
-        return
     end
+end
 
-    local task_targets = self.m_object_pool.m_task_targets_cache
+function ui_tacmap_map:update_markers()
     local wnd_pos = self.m_ui_map:GetWndPos()
+    local drawn = {}
 
-    for id, obj in self.m_object_pool:iterate_relevant(self.m_range) do
-        local map_pos = self.m_projection:pos_world_to_map(obj:position())
-        local task_target_info = task_targets[id]
-        if self.m_projection:is_within_bounds(map_pos) then
-            local hud_dir = self.m_projection:dir_world_to_map(obj:direction())
-            self:get_icon(id):update_in_bounds(obj, self:to_local(map_pos, wnd_pos), hud_dir, task_target_info)
-        elseif task_target_info then
-            local edge_map_pos, edge_hud_dir = self.m_projection:get_bounds_intersection(map_pos)
-            self:get_icon(id):update_out_of_bounds(obj, self:to_local(edge_map_pos, wnd_pos), edge_hud_dir, task_target_info)
+    for _, source in ipairs(self.m_sources) do
+        for key, marker in pairs(source.m_markers) do
+            if self:draw_marker(key, marker, wnd_pos) then
+                drawn[key] = true
+            end
         end
     end
 
-    for id, data in pairs(self.m_tracked_objects) do
-        if data.refreshed then
-            data.refreshed = false
-        else
-            self.m_tracked_objects[id]:destroy(self.m_ui_map)
-            self.m_tracked_objects[id] = nil
+    for key, ui_marker in pairs(self.m_markers) do
+        if not drawn[key] then
+            ui_marker:destroy()
+            self.m_markers[key] = nil
         end
     end
 end
 
-function ui_tacmap_map:get_icon(id)
-    if not self.m_tracked_objects[id] then
-        self.m_tracked_objects[id] = nanosuit_ui_tacmap_icon.ui_tacmap_icon(self, self.m_ui_map)
+function ui_tacmap_map:draw_marker(key, marker, wnd_pos)
+    local pos, dir = marker.anchor:locate()
+    if not pos then
+        return false
     end
-    return self.m_tracked_objects[id]
+
+    local style = nanosuit_tacmap_styles.get(marker.style)
+    local map_pos = self.m_projection:pos_world_to_map(pos)
+    local texture, heading
+
+    if self.m_projection:is_within_bounds(map_pos) then
+        texture = style.texture
+        heading = style.rotates and dir and self.m_projection:dir_world_to_map(dir) or 0
+    elseif style.edge_texture then
+        map_pos, heading = self.m_projection:get_bounds_intersection(map_pos)
+        texture = style.edge_texture
+    end
+
+    if not texture or not map_pos then
+        return false
+    end
+
+    local local_pos = vector2():set(map_pos.x - wnd_pos.x, map_pos.y - wnd_pos.y)
+    self:get_marker(key, style.layer):draw(texture, style.color(self.m_theme), style.size, local_pos, heading)
+    return true
 end
 
-function ui_tacmap_map:to_local(map_pos, wnd_pos)
-    return map_pos and vector2():set(map_pos.x - wnd_pos.x, map_pos.y - wnd_pos.y)
+function ui_tacmap_map:get_marker(key, layer)
+    local ui_marker = self.m_markers[key]
+    if ui_marker and ui_marker.m_layer ~= layer then
+        ui_marker:destroy()
+        ui_marker = nil
+    end
+    if not ui_marker then
+        ui_marker = nanosuit_ui_tacmap_marker.ui_tacmap_marker(self.m_parent.m_xml, self.m_ui_layers[layer], layer)
+        self.m_markers[key] = ui_marker
+    end
+    return ui_marker
+end
+
+function ui_tacmap_map:release_markers()
+    for key, ui_marker in pairs(self.m_markers) do
+        ui_marker:destroy()
+        self.m_markers[key] = nil
+    end
 end

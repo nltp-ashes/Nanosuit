@@ -1,0 +1,47 @@
+---==================================================================================================================---
+---                                                                                                                  ---
+---    Original Author(s) : NLTP_ASHES                                                                               ---
+---    Edited : N/A                                                                                                  ---
+---    Date : 12/12/2026                                                                                             ---
+---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
+---                                                                                                                  ---
+---    Script used to anchor a Nanosuit tactical map marker to an object, whether it is online or offline.           ---
+---                                                                                                                  ---
+---    An online object gives its position and direction. An offline object only gives its server position, and      ---
+---    nothing at all when it is on another level, since its position would then be in that level's coordinates.     ---
+---                                                                                                                  ---
+---==================================================================================================================---
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Constants, global variables and imported functions
+-- ---------------------------------------------------------------------------------------------------------------------
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Object anchor class
+-- ---------------------------------------------------------------------------------------------------------------------
+
+class "tacmap_anchor_object"
+
+function tacmap_anchor_object:__init(id)
+    -- Variables
+    self.m_id = id
+end
+
+function tacmap_anchor_object:__finalize()
+end
+
+--- Function used to get where the anchor is now.
+--- @return vector|nil, vector|nil position and direction, both nil when the object is nowhere on this level
+function tacmap_anchor_object:locate()
+    local obj = level.object_by_id(self.m_id)
+    if obj then
+        return obj:position(), obj:direction()
+    end
+
+    local se_obj = alife_object(self.m_id)
+    if se_obj and simulation_objects.is_on_the_same_level(alife():actor(), se_obj) then
+        return se_obj.position, nil
+    end
+
+    return nil, nil
+end

@@ -1,0 +1,44 @@
+---==================================================================================================================---
+---                                                                                                                  ---
+---    Original Author(s) : NLTP_ASHES                                                                               ---
+---    Edited : N/A                                                                                                  ---
+---    Date : 12/12/2026                                                                                             ---
+---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
+---                                                                                                                  ---
+---    Script used to show the targets of the player's active tasks on the Nanosuit tactical map.                    ---
+---                                                                                                                  ---
+---==================================================================================================================---
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Constants, global variables and imported functions
+-- ---------------------------------------------------------------------------------------------------------------------
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Tasks source class
+-- ---------------------------------------------------------------------------------------------------------------------
+
+class "tacmap_source_tasks"
+
+function tacmap_source_tasks:__init()
+    -- Variables
+    self.m_update_rate = 2000 -- 0.5 Hz
+    self.m_markers = {}
+    self.m_route_plans = {}
+end
+
+function tacmap_source_tasks:__finalize()
+end
+
+function tacmap_source_tasks:destroy()
+end
+
+function tacmap_source_tasks:update()
+    self.m_markers = {}
+
+    for id, info in pairs(nanosuit_utils.get_all_task_targets(self.m_route_plans)) do
+        self.m_markers["task:" .. id] = {
+            anchor = nanosuit_tacmap_anchor_object.tacmap_anchor_object(id),
+            style = info.primary and "task_primary" or "task_secondary"
+        }
+    end
+end

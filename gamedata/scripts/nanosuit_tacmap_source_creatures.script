@@ -1,0 +1,111 @@
+---==================================================================================================================---
+---                                                                                                                  ---
+---    Original Author(s) : NLTP_ASHES                                                                               ---
+---    Edited : N/A                                                                                                  ---
+---    Date : 12/12/2026                                                                                             ---
+---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
+---                                                                                                                  ---
+---    Script used to show the stalkers, mutants and vehicles around the player on the Nanosuit tactical map.        ---
+---                                                                                                                  ---
+---    Creatures within the minimap's range are always online, since the online radius is far larger than that       ---
+---    range, so this source only tracks game objects.                                                               ---
+---                                                                                                                  ---
+---==================================================================================================================---
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Constants, global variables and imported functions
+-- ---------------------------------------------------------------------------------------------------------------------
+
+-- Constants
+local STALKER_STYLES = {
+    [game_object.friend] = "creature_stalker_friend",
+    [game_object.neutral] = "creature_stalker_neutral",
+    [game_object.enemy] = "creature_stalker_enemy"
+}
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Creatures source class
+-- ---------------------------------------------------------------------------------------------------------------------
+
+class "tacmap_source_creatures"
+
+function tacmap_source_creatures:__init(range)
+    -- Variables
+    self.m_range = range
+    self.m_update_rate = 0 -- every map update
+    self.m_markers = {}
+    self.m_objects = {}
+
+    -- Initialize objects
+    for _, obj in pairs(gameobjects_registry) do
+        self:game_object_on_net_spawn(obj)
+    end
+
+    -- Callbacks
+    RegisterScriptCallback("game_object_on_net_spawn", self)
+    RegisterScriptCallback("game_object_on_net_destroy", self)
+end
+
+function tacmap_source_creatures:__finalize()
+end
+
+function tacmap_source_creatures:destroy()
+    UnregisterScriptCallback("game_object_on_net_spawn", self)
+    UnregisterScriptCallback("game_object_on_net_destroy", self)
+end
+
+function tacmap_source_creatures:update()
+    local cam_pos = device().cam_pos
+    local range_sqr = self.m_range * self.m_range
+
+    for id, obj in pairs(self.m_objects) do
+        local key = "creature:" .. id
+        local style = obj:position():distance_to_sqr(cam_pos) <= range_sqr and self:get_style(obj)
+        if style then
+            local marker = self.m_markers[key]
+            if not marker then
+                marker = { anchor = nanosuit_tacmap_anchor_object.tacmap_anchor_object(id) }
+                self.m_markers[key] = marker
+            end
+            marker.style = style
+        else
+            self.m_markers[key] = nil
+        end
+    end
+end
+
+function tacmap_source_creatures:game_object_on_net_spawn(obj)
+    if obj:id() == AC_ID then
+        return
+    end
+    if IsStalker(obj) or IsMonster(obj) or nanosuit_utils.is_true_car(obj) then
+        self.m_objects[obj:id()] = obj
+    end
+end
+
+function tacmap_source_creatures:game_object_on_net_destroy(obj)
+    self.m_objects[obj:id()] = nil
+    self.m_markers["creature:" .. obj:id()] = nil
+end
+
+function tacmap_source_creatures:get_style(obj)
+    if IsCar(obj) then
+        return "creature_vehicle"
+    end
+
+    if not obj:alive() then
+        local is_stalker_looted = se_load_var(obj:id(), obj:name(), "death_dropped")
+        local is_mutant_looted = se_load_var(obj:id(), obj:name(), "looted")
+        return (is_stalker_looted or is_mutant_looted) and "creature_corpse_looted" or "creature_corpse"
+    end
+
+    local relation = obj:relation(db.actor)
+    if relation == game_object.enemy and not xr_combat_ignore.fighting_with_actor_npcs[obj:id()] then
+        return nil
+    end
+
+    if IsStalker(obj) then
+        return STALKER_STYLES[relation]
+    end
+    return "creature_mutant"
+end

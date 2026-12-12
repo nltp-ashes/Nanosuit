@@ -1,0 +1,38 @@
+---==================================================================================================================---
+---                                                                                                                  ---
+---    Original Author(s) : NLTP_ASHES                                                                               ---
+---    Edited : N/A                                                                                                  ---
+---    Date : 12/12/2026                                                                                             ---
+---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
+---                                                                                                                  ---
+---    Script used to anchor a Nanosuit tactical map marker to a fixed position on a level.                          ---
+---                                                                                                                  ---
+---==================================================================================================================---
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Constants, global variables and imported functions
+-- ---------------------------------------------------------------------------------------------------------------------
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Position anchor class
+-- ---------------------------------------------------------------------------------------------------------------------
+
+class "tacmap_anchor_position"
+
+function tacmap_anchor_position:__init(pos, level_name)
+    -- Variables
+    self.m_pos = pos
+    self.m_level_name = level_name
+end
+
+function tacmap_anchor_position:__finalize()
+end
+
+--- Function used to get where the anchor is now.
+--- @return vector|nil, nil position, nil when the anchor is on another level, and no direction
+function tacmap_anchor_position:locate()
+    if level.name() ~= self.m_level_name then
+        return nil, nil
+    end
+    return self.m_pos, nil
+end

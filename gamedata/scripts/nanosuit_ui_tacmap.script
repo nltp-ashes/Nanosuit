@@ -25,6 +25,10 @@ function ui_tacmap:__init(parent) super()
     self.m_show_minimap = ui_options.get([[video/hud/show_minimap]])
     self.m_range = 85
     self.m_projection = nanosuit_tacmap_projection.tacmap_projection(self.m_range)
+    self.m_sources = {
+        nanosuit_tacmap_source_creatures.tacmap_source_creatures(self.m_range),
+        nanosuit_tacmap_source_tasks.tacmap_source_tasks()
+    }
 
     -- Build UI
     self.m_xml = CScriptXmlInit()
@@ -45,7 +49,7 @@ function ui_tacmap:__init(parent) super()
     nanosuit_utils.scale_ui_element(self.m_ui_visibility_bar, true, true, "left")
     nanosuit_utils.scale_ui_element(self.m_ui_visibility_bar:GetProgressStatic(), false, true, "left", self.m_ui_visibility_bar:GetWidth())
 
-    self.m_ui_map = nanosuit_ui_tacmap_map.ui_tacmap_map(self, self.m_projection, self.m_range)
+    self.m_ui_map = nanosuit_ui_tacmap_map.ui_tacmap_map(self, self.m_projection, self.m_sources)
     self.m_ui_map:Show(true)
     self:AttachChild(self.m_ui_map)
 
@@ -66,6 +70,9 @@ end
 
 function ui_tacmap:destroy()
     self.m_ui_map:destroy()
+    for _, source in ipairs(self.m_sources) do
+        source:destroy()
+    end
     self.m_parent = nil
 end
 

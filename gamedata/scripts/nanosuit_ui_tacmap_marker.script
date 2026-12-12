@@ -1,0 +1,46 @@
+---==================================================================================================================---
+---                                                                                                                  ---
+---    Original Author(s) : NLTP_ASHES                                                                               ---
+---    Edited : N/A                                                                                                  ---
+---    Date : 12/12/2026                                                                                             ---
+---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
+---                                                                                                                  ---
+---    Script used to handle one marker drawn on the Nanosuit tactical map.                                          ---
+---                                                                                                                  ---
+---==================================================================================================================---
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Constants, global variables and imported functions
+-- ---------------------------------------------------------------------------------------------------------------------
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Tactical map marker UI class
+-- ---------------------------------------------------------------------------------------------------------------------
+
+class "ui_tacmap_marker"
+
+function ui_tacmap_marker:__init(xml, container, layer)
+    -- Variables
+    self.m_container = container
+    self.m_layer = layer
+
+    -- Build UI
+    self.m_ui_icon = xml:InitStatic("icon", container)
+    self.m_ui_icon:SetAutoDelete(true)
+end
+
+function ui_tacmap_marker:__finalize()
+end
+
+function ui_tacmap_marker:destroy()
+    self.m_container:DetachChild(self.m_ui_icon)
+    self.m_container = nil
+end
+
+function ui_tacmap_marker:draw(texture, color, size, pos, heading)
+    self.m_ui_icon:InitTexture(texture)
+    self.m_ui_icon:SetTextureColor(color)
+    self.m_ui_icon:SetWndSize(size)
+    self.m_ui_icon:SetHeading(heading)
+    arm.move_and_center_element(self.m_ui_icon, pos.x, pos.y)
+end
