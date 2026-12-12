@@ -23,13 +23,11 @@ tacmap_sources_enum     = nanosuit_utils.tacmap_sources_enum
 -- Creatures source class
 -- ---------------------------------------------------------------------------------------------------------------------
 
-class "tacmap_source_creatures"
+class "tacmap_source_creatures" (nanosuit_tacmap_source.abstract_source)
 
-function tacmap_source_creatures:__init(range)
+function tacmap_source_creatures:__init(range) super(0)
     -- Variables
     self.m_range = range
-    self.m_update_rate = 0 -- every map update
-    self.m_markers = {}
     self.m_objects = {}
 
     -- Initialize objects
@@ -48,9 +46,10 @@ end
 function tacmap_source_creatures:destroy()
     UnregisterScriptCallback("game_object_on_net_spawn", self)
     UnregisterScriptCallback("game_object_on_net_destroy", self)
+    nanosuit_tacmap_source.abstract_source.destroy(self)
 end
 
-function tacmap_source_creatures:update()
+function tacmap_source_creatures:refresh()
     local cam_pos = device().cam_pos
     local range_sqr = self.m_range * self.m_range
 

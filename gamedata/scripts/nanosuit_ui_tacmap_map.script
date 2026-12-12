@@ -28,7 +28,6 @@ function ui_tacmap_map:__init(parent, projection, sources) super()
     self.m_theme = parent.m_parent.m_theme
     self.m_projection = projection
     self.m_sources = sources
-    self.m_source_last_updates = {}
     self.m_last_update = 0
     self.m_update_rate = 1 / 30 * 1000 -- 30 Hz
     self.m_icons = {}
@@ -80,7 +79,7 @@ function ui_tacmap_map:Update()
         return
     end
 
-    self:update_sources(tg)
+    self:update_sources()
     self:update_markers()
 end
 
@@ -95,13 +94,9 @@ function ui_tacmap_map:update_map(enabled)
     self.m_ui_map:SetTextureColor(self.m_theme.tacmap.map_bg)
 end
 
-function ui_tacmap_map:update_sources(tg)
-    for i, source in ipairs(self.m_sources) do
-        local last_update = self.m_source_last_updates[i]
-        if not last_update or tg - last_update >= source.m_update_rate then
-            self.m_source_last_updates[i] = tg
-            source:update()
-        end
+function ui_tacmap_map:update_sources()
+    for _, source in ipairs(self.m_sources) do
+        source:update()
     end
 end
 

@@ -50,21 +50,17 @@ end
 -- Waypoints source class
 -- ---------------------------------------------------------------------------------------------------------------------
 
-class "tacmap_source_waypoints"
+class "tacmap_source_waypoints" (nanosuit_tacmap_source.abstract_source)
 
-function tacmap_source_waypoints:__init()
+function tacmap_source_waypoints:__init() super(0)
     -- Variables
-    self.m_update_rate = 0 -- every map update
     self.m_markers = waypoints
 end
 
 function tacmap_source_waypoints:__finalize()
 end
 
-function tacmap_source_waypoints:destroy()
-end
-
-function tacmap_source_waypoints:update()
+function tacmap_source_waypoints:refresh()
     -- The waypoints are already markers, keyed uniquely : the source reads them as they are
 end
 

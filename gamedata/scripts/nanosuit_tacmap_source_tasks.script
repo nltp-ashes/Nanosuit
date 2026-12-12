@@ -20,22 +20,17 @@ tacmap_sources_enum     = nanosuit_utils.tacmap_sources_enum
 -- Tasks source class
 -- ---------------------------------------------------------------------------------------------------------------------
 
-class "tacmap_source_tasks"
+class "tacmap_source_tasks" (nanosuit_tacmap_source.abstract_source)
 
-function tacmap_source_tasks:__init()
+function tacmap_source_tasks:__init() super(2000) -- 0.5 Hz
     -- Variables
-    self.m_update_rate = 2000 -- 0.5 Hz
-    self.m_markers = {}
     self.m_task_targets = nanosuit_task_targets.task_targets()
 end
 
 function tacmap_source_tasks:__finalize()
 end
 
-function tacmap_source_tasks:destroy()
-end
-
-function tacmap_source_tasks:update()
+function tacmap_source_tasks:refresh()
     self.m_markers = {}
 
     for id, primary in pairs(self.m_task_targets:get_all()) do
