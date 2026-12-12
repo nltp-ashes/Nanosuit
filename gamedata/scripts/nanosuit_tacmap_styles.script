@@ -95,5 +95,14 @@ register("creature_corpse", creature_style("ui_nanosuit_tacmap_body", function(t
 register("creature_corpse_looted", creature_style("ui_nanosuit_tacmap_body", function(theme) return theme.tacmap.icon_looted end, vector2():set(10, 10), false))
 register("creature_vehicle", creature_style("ui_nanosuit_tacmap_vehicle", function(theme) return theme.tacmap.icon_default end, vector2():set(15, 15), true))
 
+register("waypoint", {
+    texture = "ui_nanosuit_tacmap_object",
+    color = function(theme) return theme.tacmap.icon_default end,
+    size = vector2():set(10, 10),
+    rotates = false,
+    edge_texture = "ui_nanosuit_tacmap_task_arrow",
+    layer = "waypoint"
+})
+
 register("task_primary", task_style(function(theme) return theme.tacmap.icon_primary_task end))
 register("task_secondary", task_style(function(theme) return theme.tacmap.icon_secondary_task end))
