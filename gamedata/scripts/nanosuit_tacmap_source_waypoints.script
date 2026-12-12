@@ -9,14 +9,11 @@
 ---                                                                                                                  ---
 ---    Waypoints are runtime only. They are not saved, and they are all cleared whenever the actor is destroyed,     ---
 ---    which happens on every load and level change, so an addon re-adds its waypoints after each load. Keys only    ---
----    need to be unique among waypoints. A style is a name given to nanosuit_tacmap_styles.register, "waypoint"     ---
----    being the built-in one. Usage :                                                                               ---
+---    need to be unique among waypoints. Usage :                                                                    ---
 ---                                                                                                                  ---
----    - nanosuit_tacmap_waypoints.add_position(key, pos, level_name, style) : a fixed position, shown only on       ---
----      that level                                                                                                  ---
----    - nanosuit_tacmap_waypoints.add_object(key, id, style) : an object, followed whether it is online or          ---
----      offline                                                                                                     ---
----    - nanosuit_tacmap_waypoints.remove(key)                                                                       ---
+---    - nanosuit_tacmap_source_waypoints.add(key, marker) : marker is usually a                                     ---
+---      nanosuit_tacmap_marker_waypoint.marker_waypoint                                                             ---
+---    - nanosuit_tacmap_source_waypoints.remove(key)                                                                ---
 ---                                                                                                                  ---
 ---==================================================================================================================---
 
@@ -31,34 +28,15 @@ local waypoints = {}
 -- General functions
 -- ---------------------------------------------------------------------------------------------------------------------
 
---- Function used to put a marker on a fixed position of a level.
+--- Function used to put a marker on the tactical map, or replace the one with the same key.
 --- @param key string
---- @param pos vector
---- @param level_name string
---- @param style string
+--- @param marker abstract_marker
 --- @return nil
-function add_position(key, pos, level_name, style)
-    nanosuit_tacmap_styles.get(style)
-    waypoints["waypoint:" .. key] = {
-        anchor = nanosuit_tacmap_anchor_position.tacmap_anchor_position(pos, level_name),
-        style = style
-    }
+function add(key, marker)
+    waypoints["waypoint:" .. key] = marker
 end
 
---- Function used to put a marker on an object.
---- @param key string
---- @param id number
---- @param style string
---- @return nil
-function add_object(key, id, style)
-    nanosuit_tacmap_styles.get(style)
-    waypoints["waypoint:" .. key] = {
-        anchor = nanosuit_tacmap_anchor_object.tacmap_anchor_object(id),
-        style = style
-    }
-end
-
---- Function used to remove a marker added with add_position or add_object.
+--- Function used to remove a marker added with add.
 --- @param key string
 --- @return nil
 function remove(key)
@@ -84,7 +62,7 @@ function tacmap_source_waypoints:destroy()
 end
 
 function tacmap_source_waypoints:update()
-    -- The waypoints are already marker records, keyed uniquely : the source reads them as they are
+    -- The waypoints are already markers, keyed uniquely : the source reads them as they are
 end
 
 -- ---------------------------------------------------------------------------------------------------------------------

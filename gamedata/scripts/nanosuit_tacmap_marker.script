@@ -1,0 +1,75 @@
+---==================================================================================================================---
+---                                                                                                                  ---
+---    Original Author(s) : NLTP_ASHES                                                                               ---
+---    Edited : N/A                                                                                                  ---
+---    Date : 12/12/2026                                                                                             ---
+---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
+---                                                                                                                  ---
+---    Script used to define what a marker on the Nanosuit tactical map is : something anchored somewhere, that      ---
+---    knows how it looks.                                                                                           ---
+---                                                                                                                  ---
+---    Sources decide which markers exist, and the map draws them without knowing what kind of marker they are. A    ---
+---    marker anchors to an object or to a position, and draws on one of LAYERS, later layers being drawn on top.    ---
+---    Other addons can derive this class to draw their own markers, and add them through                            ---
+---    nanosuit_tacmap_source_waypoints.                                                                             ---
+---                                                                                                                  ---
+---==================================================================================================================---
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Constants, global variables and imported functions
+-- ---------------------------------------------------------------------------------------------------------------------
+
+-- Constants
+LAYERS = { "object", "waypoint", "task" }
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Marker class
+-- ---------------------------------------------------------------------------------------------------------------------
+
+class "abstract_marker"
+
+function abstract_marker:__init(anchor, layer)
+    -- Variables
+    self.m_anchor = anchor
+    self.m_layer = layer
+end
+
+function abstract_marker:__finalize()
+end
+
+--- Function used to get where the marker is now.
+--- @return vector|nil, vector|nil position and direction, both nil when the marker is nowhere on this level
+function abstract_marker:locate()
+    return self.m_anchor:locate()
+end
+
+--- Function used to get the texture drawn when the marker is within the map.
+--- @return string
+function abstract_marker:get_texture()
+    error("abstract_marker:get_texture must be implemented by the derived marker")
+end
+
+--- Function used to get the marker's color.
+--- @param theme table the suit's theme
+--- @return number
+function abstract_marker:get_color(theme)
+    error("abstract_marker:get_color must be implemented by the derived marker")
+end
+
+--- Function used to get the marker's size, in UI units.
+--- @return vector2
+function abstract_marker:get_size()
+    return vector2():set(10, 10)
+end
+
+--- Function used to know whether the marker turns to its anchor's direction.
+--- @return boolean
+function abstract_marker:rotates()
+    return false
+end
+
+--- Function used to get the arrow drawn on the map's edge when the marker is out of range.
+--- @return string|nil the texture, or nil to hide the marker instead
+function abstract_marker:get_edge_texture()
+    return nil
+end

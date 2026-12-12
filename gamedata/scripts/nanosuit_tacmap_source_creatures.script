@@ -16,13 +16,6 @@
 -- Constants, global variables and imported functions
 -- ---------------------------------------------------------------------------------------------------------------------
 
--- Constants
-local STALKER_STYLES = {
-    [game_object.friend] = "creature_stalker_friend",
-    [game_object.neutral] = "creature_stalker_neutral",
-    [game_object.enemy] = "creature_stalker_enemy"
-}
-
 -- ---------------------------------------------------------------------------------------------------------------------
 -- Creatures source class
 -- ---------------------------------------------------------------------------------------------------------------------
@@ -60,14 +53,8 @@ function tacmap_source_creatures:update()
 
     for id, obj in pairs(self.m_objects) do
         local key = "creature:" .. id
-        local style = obj:position():distance_to_sqr(cam_pos) <= range_sqr and self:get_style(obj)
-        if style then
-            local marker = self.m_markers[key]
-            if not marker then
-                marker = { anchor = nanosuit_tacmap_anchor_object.tacmap_anchor_object(id) }
-                self.m_markers[key] = marker
-            end
-            marker.style = style
+        if obj:position():distance_to_sqr(cam_pos) <= range_sqr and not self:is_hidden(obj) then
+            self.m_markers[key] = self.m_markers[key] or nanosuit_tacmap_marker_creature.marker_creature(obj)
         else
             self.m_markers[key] = nil
         end
@@ -88,24 +75,10 @@ function tacmap_source_creatures:game_object_on_net_destroy(obj)
     self.m_markers["creature:" .. obj:id()] = nil
 end
 
-function tacmap_source_creatures:get_style(obj)
-    if IsCar(obj) then
-        return "creature_vehicle"
+function tacmap_source_creatures:is_hidden(obj)
+    -- Hostiles only show while they are fighting the player
+    if IsCar(obj) or not obj:alive() then
+        return false
     end
-
-    if not obj:alive() then
-        local is_stalker_looted = se_load_var(obj:id(), obj:name(), "death_dropped")
-        local is_mutant_looted = se_load_var(obj:id(), obj:name(), "looted")
-        return (is_stalker_looted or is_mutant_looted) and "creature_corpse_looted" or "creature_corpse"
-    end
-
-    local relation = obj:relation(db.actor)
-    if relation == game_object.enemy and not xr_combat_ignore.fighting_with_actor_npcs[obj:id()] then
-        return nil
-    end
-
-    if IsStalker(obj) then
-        return STALKER_STYLES[relation]
-    end
-    return "creature_mutant"
+    return obj:relation(db.actor) == game_object.enemy and not xr_combat_ignore.fighting_with_actor_npcs[obj:id()]
 end

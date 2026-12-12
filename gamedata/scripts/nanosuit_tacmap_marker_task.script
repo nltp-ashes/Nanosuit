@@ -5,7 +5,8 @@
 ---    Date : 12/12/2026                                                                                             ---
 ---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
 ---                                                                                                                  ---
----    Script used to handle one marker drawn on the Nanosuit tactical map.                                          ---
+---    Script used to show the target of a task on the Nanosuit tactical map, with an arrow on the map's edge when   ---
+---    it is out of range.                                                                                           ---
 ---                                                                                                                  ---
 ---==================================================================================================================---
 
@@ -14,33 +15,27 @@
 -- ---------------------------------------------------------------------------------------------------------------------
 
 -- ---------------------------------------------------------------------------------------------------------------------
--- Tactical map marker UI class
+-- Task marker class
 -- ---------------------------------------------------------------------------------------------------------------------
 
-class "ui_tacmap_marker"
+class "marker_task" (nanosuit_tacmap_marker.abstract_marker)
 
-function ui_tacmap_marker:__init(xml, container, layer)
+function marker_task:__init(id, primary) super(nanosuit_tacmap_anchor_object.tacmap_anchor_object(id), "task")
     -- Variables
-    self.m_container = container
-    self.m_layer = layer
-
-    -- Build UI
-    self.m_ui_icon = xml:InitStatic("icon", container)
-    self.m_ui_icon:SetAutoDelete(true)
+    self.m_primary = primary
 end
 
-function ui_tacmap_marker:__finalize()
+function marker_task:__finalize()
 end
 
-function ui_tacmap_marker:destroy()
-    self.m_container:DetachChild(self.m_ui_icon)
-    self.m_container = nil
+function marker_task:get_texture()
+    return "ui_nanosuit_tacmap_task_point"
 end
 
-function ui_tacmap_marker:draw(texture, color, size, pos, heading)
-    self.m_ui_icon:InitTexture(texture)
-    self.m_ui_icon:SetTextureColor(color)
-    self.m_ui_icon:SetWndSize(size)
-    self.m_ui_icon:SetHeading(heading)
-    arm.move_and_center_element(self.m_ui_icon, pos.x, pos.y)
+function marker_task:get_color(theme)
+    return self.m_primary and theme.tacmap.icon_primary_task or theme.tacmap.icon_secondary_task
+end
+
+function marker_task:get_edge_texture()
+    return "ui_nanosuit_tacmap_task_arrow"
 end

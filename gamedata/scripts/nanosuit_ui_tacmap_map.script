@@ -28,7 +28,7 @@ function ui_tacmap_map:__init(parent, projection, sources) super()
     self.m_source_last_updates = {}
     self.m_last_update = 0
     self.m_update_rate = 1 / 30 * 1000 -- 30 Hz
-    self.m_markers = {}
+    self.m_icons = {}
 
     -- Build UI
     self.m_ui_map = self.m_parent.m_xml:InitStatic("map", self)
@@ -38,7 +38,7 @@ function ui_tacmap_map:__init(parent, projection, sources) super()
 
     -- One container per layer, created in layer order, so that later layers are always drawn on top
     self.m_ui_layers = {}
-    for _, layer in ipairs(nanosuit_tacmap_styles.LAYERS) do
+    for _, layer in ipairs(nanosuit_tacmap_marker.LAYERS) do
         self.m_ui_layers[layer] = self.m_parent.m_xml:InitStatic("layer", self.m_ui_map)
     end
 end
@@ -47,7 +47,7 @@ function ui_tacmap_map:__finalize()
 end
 
 function ui_tacmap_map:destroy()
-    self:release_markers()
+    self:release_icons()
     self.m_parent = nil
 end
 
@@ -63,7 +63,7 @@ function ui_tacmap_map:Update()
     local enabled = self.m_parent:is_enabled()
     self:update_map(enabled)
 
-    -- Markers are kept while the tacmap is off : only their layers are hidden
+    -- Icons are kept while the tacmap is off : only their layers are hidden
     for _, ui_layer in pairs(self.m_ui_layers) do
         ui_layer:Show(enabled)
     end
@@ -108,30 +108,31 @@ function ui_tacmap_map:update_markers()
         end
     end
 
-    for key, ui_marker in pairs(self.m_markers) do
+    for key, ui_icon in pairs(self.m_icons) do
         if not drawn[key] then
-            ui_marker:destroy()
-            self.m_markers[key] = nil
+            ui_icon:destroy()
+            self.m_icons[key] = nil
         end
     end
 end
 
 function ui_tacmap_map:draw_marker(key, marker, wnd_pos)
-    local pos, dir = marker.anchor:locate()
+    local pos, dir = marker:locate()
     if not pos then
         return false
     end
 
-    local style = nanosuit_tacmap_styles.get(marker.style)
     local map_pos = self.m_projection:pos_world_to_map(pos)
     local texture, heading
 
     if self.m_projection:is_within_bounds(map_pos) then
-        texture = style.texture
-        heading = style.rotates and dir and self.m_projection:dir_world_to_map(dir) or 0
-    elseif style.edge_texture then
-        map_pos, heading = self.m_projection:get_bounds_intersection(map_pos)
-        texture = style.edge_texture
+        texture = marker:get_texture()
+        heading = marker:rotates() and dir and self.m_projection:dir_world_to_map(dir) or 0
+    else
+        texture = marker:get_edge_texture()
+        if texture then
+            map_pos, heading = self.m_projection:get_bounds_intersection(map_pos)
+        end
     end
 
     if not texture or not map_pos then
@@ -139,26 +140,26 @@ function ui_tacmap_map:draw_marker(key, marker, wnd_pos)
     end
 
     local local_pos = vector2():set(map_pos.x - wnd_pos.x, map_pos.y - wnd_pos.y)
-    self:get_marker(key, style.layer):draw(texture, style.color(self.m_theme), style.size, local_pos, heading)
+    self:get_icon(key, marker.m_layer):draw(texture, marker:get_color(self.m_theme), marker:get_size(), local_pos, heading)
     return true
 end
 
-function ui_tacmap_map:get_marker(key, layer)
-    local ui_marker = self.m_markers[key]
-    if ui_marker and ui_marker.m_layer ~= layer then
-        ui_marker:destroy()
-        ui_marker = nil
+function ui_tacmap_map:get_icon(key, layer)
+    local ui_icon = self.m_icons[key]
+    if ui_icon and ui_icon.m_layer ~= layer then
+        ui_icon:destroy()
+        ui_icon = nil
     end
-    if not ui_marker then
-        ui_marker = nanosuit_ui_tacmap_marker.ui_tacmap_marker(self.m_parent.m_xml, self.m_ui_layers[layer], layer)
-        self.m_markers[key] = ui_marker
+    if not ui_icon then
+        ui_icon = nanosuit_ui_tacmap_icon.ui_tacmap_icon(self.m_parent.m_xml, self.m_ui_layers[layer], layer)
+        self.m_icons[key] = ui_icon
     end
-    return ui_marker
+    return ui_icon
 end
 
-function ui_tacmap_map:release_markers()
-    for key, ui_marker in pairs(self.m_markers) do
-        ui_marker:destroy()
-        self.m_markers[key] = nil
+function ui_tacmap_map:release_icons()
+    for key, ui_icon in pairs(self.m_icons) do
+        ui_icon:destroy()
+        self.m_icons[key] = nil
     end
 end

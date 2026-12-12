@@ -36,9 +36,6 @@ function tacmap_source_tasks:update()
     self.m_markers = {}
 
     for id, primary in pairs(self.m_task_targets:get_all()) do
-        self.m_markers["task:" .. id] = {
-            anchor = nanosuit_tacmap_anchor_object.tacmap_anchor_object(id),
-            style = primary and "task_primary" or "task_secondary"
-        }
+        self.m_markers["task:" .. id] = nanosuit_tacmap_marker_task.marker_task(id, primary)
     end
 end
