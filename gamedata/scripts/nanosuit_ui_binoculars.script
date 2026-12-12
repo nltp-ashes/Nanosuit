@@ -2,7 +2,7 @@
 ---                                                                                                                  ---
 ---    Original Author(s) : NLTP_ASHES                                                                               ---
 ---    Edited : N/A                                                                                                  ---
----    Date : 25/10/2026                                                                                             ---
+---    Date : 12/12/2026                                                                                             ---
 ---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
 ---                                                                                                                  ---
 ---    Script used to handle the Nanosuit binoculars UI.                                                             ---
@@ -117,7 +117,7 @@ end
 function ui_binoculars:destroy()
 end
 
-function ui_binoculars:Update(force)
+function ui_binoculars:Update()
     CUIScriptWnd.Update(self)
 
     if not self.m_is_active and self.m_parent.m_core.m_binoculars.m_is_active then

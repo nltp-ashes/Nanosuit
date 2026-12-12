@@ -2,7 +2,7 @@
 ---                                                                                                                  ---
 ---    Original Author(s) : NLTP_ASHES                                                                               ---
 ---    Edited : N/A                                                                                                  ---
----    Date : 18/10/2026                                                                                             ---
+---    Date : 12/12/2026                                                                                             ---
 ---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
 ---                                                                                                                  ---
 ---    Script used to stylize the companion list UI like the rest of the Nanosuit HUD.                               ---
@@ -68,7 +68,7 @@ function ui_companion_list:destroy()
     axr_companions.HUD:InitControls()
 end
 
-function ui_companion_list:Update(force)
+function ui_companion_list:Update()
     CUIScriptWnd.Update(self)
 
     if not self.m_allowed then

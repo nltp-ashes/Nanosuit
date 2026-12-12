@@ -2,7 +2,7 @@
 ---                                                                                                                  ---
 ---    Original Author(s) : Tronex                                                                                   ---
 ---    Edited : Rewrote to improve linking between config table & slots (NLTP_ASHES - 29/05/2025)                    ---
----    Date : 21/09/2026                                                                                             ---
+---    Date : 12/12/2026                                                                                             ---
 ---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
 ---                                                                                                                  ---
 ---    Script used to handle the Nanosuit indicators UI.                                                             ---
@@ -45,6 +45,8 @@ class "ui_indicators" (CUIScriptWnd)
 function ui_indicators:__init(parent) super()
     -- Variables
     self.m_parent = parent
+    self.m_last_update = 0
+    self.m_update_rate = 1000 -- 1 Hz, like vanilla
     self.m_spacing = 10
     self.m_slots = {}
     self.m_color_anm = {
@@ -93,7 +95,18 @@ function ui_indicators:destroy()
     self:remove_indicator("NanosuitPsyHealth")
 end
 
-function ui_indicators:Update(force)
+function ui_indicators:Update()
+    local tg = time_global()
+    if tg - self.m_last_update >= self.m_update_rate then
+        self.m_last_update = tg
+        self:refresh()
+    end
+
+    -- Ticks the blink animations. Runs on every update, after the refresh, or the blink is lost.
+    CUIScriptWnd.Update(self)
+end
+
+function ui_indicators:refresh()
     -- Clear all
     self:hide_all()
 
@@ -122,10 +135,6 @@ function ui_indicators:Update(force)
     end
 
     self.m_ui_dialog:Show(index > 0)
-
-    -- The base update ticks the engine color animations, which substitute their own alpha into the
-    -- texture color written just above. It has to run after those writes, or the blink is lost.
-    CUIScriptWnd.Update(self)
 end
 
 function ui_indicators:create_static(name, i)
