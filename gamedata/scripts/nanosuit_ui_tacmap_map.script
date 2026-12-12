@@ -39,14 +39,8 @@ function ui_tacmap_map:__init(parent, projection, sources) super()
     nanosuit_utils.scale_ui_element(self.m_ui_map, true, true, "left")
 
     -- One container per layer, created from the lowest layer up, so that higher layers are always drawn on top
-    local layers = {}
-    for _, layer in pairs(tacmap_layers_enum) do
-        table.insert(layers, layer)
-    end
-    table.sort(layers)
-
     self.m_ui_layers = {}
-    for _, layer in ipairs(layers) do
+    for layer in spairs(invert_table(tacmap_layers_enum)) do
         self.m_ui_layers[layer] = self.m_parent.m_xml:InitStatic("layer", self.m_ui_map)
     end
 end

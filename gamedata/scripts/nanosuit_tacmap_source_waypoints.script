@@ -70,9 +70,7 @@ end
 
 local function actor_on_net_destroy()
     -- Cleared in place, since the source reads this very table
-    for key in pairs(waypoints) do
-        waypoints[key] = nil
-    end
+    empty_table(waypoints)
 end
 
 function on_game_start()
