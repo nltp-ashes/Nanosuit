@@ -2,7 +2,7 @@
 ---                                                                                                                  ---
 ---    Original Author(s) : NLTP_ASHES                                                                               ---
 ---    Edited : N/A                                                                                                  ---
----    Date : 21/09/2026                                                                                             ---
+---    Date : 12/12/2026                                                                                             ---
 ---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
 ---                                                                                                                  ---
 ---    Script used to handle the Nanosuit's main HUD UI.                                                             ---
@@ -46,8 +46,6 @@ function ui_hud:__init(core) super()
     self.m_core = core
 
     -- Variables
-    self.m_next_update = time_global()
-    self.m_update_rate = 1 / 60 * 1000 -- 60 Hz
     self.m_set_msg_functor = nil
 
     -- Theme
@@ -100,7 +98,6 @@ function ui_hud:__init(core) super()
     self:Show(false)
 
     -- Register callbacks
-    RegisterScriptCallback("actor_on_update", self)
     RegisterScriptCallback("on_loading_screen_dismissed", self)
 
     if is_in_game then
@@ -132,7 +129,6 @@ function ui_hud:destroy()
     self.m_core = nil
 
     -- Unregister callbacks
-    UnregisterScriptCallback("actor_on_update", self)
     UnregisterScriptCallback("on_loading_screen_dismissed", self)
 end
 
@@ -233,31 +229,15 @@ function ui_hud:on_loading_screen_dismissed()
     self:switch_hud(true)
 end
 
-function ui_hud:actor_on_update()
-    self:Update(true)
-end
-
-function ui_hud:Update(force)
-    local tg = time_global()
-
-    -- Force update
-    if force then
-        self.m_next_update = tg - 1
-    end
-
-    -- Throttle update
-    if self.m_next_update >= tg then
-        return
-    else
-        self.m_next_update = tg + self.m_update_rate
-    end
-
+function ui_hud:Update()
     CUIScriptWnd.Update(self)
 
     -- Handle UI visibility
     local should_show = self:should_show()
     if not should_show and self:IsShown() then
         self:Show(false)
+        -- Show(false) also disables the window, which stops the engine from updating it
+        self:Enable(true)
     elseif should_show and not self:IsShown() then
         self:Show(true)
     end

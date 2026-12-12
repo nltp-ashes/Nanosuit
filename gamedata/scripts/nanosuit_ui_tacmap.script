@@ -2,7 +2,7 @@
 ---                                                                                                                  ---
 ---    Original Author(s) : NLTP_ASHES                                                                               ---
 ---    Edited : N/A                                                                                                  ---
----    Date : 21/11/2026                                                                                             ---
+---    Date : 12/12/2026                                                                                             ---
 ---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
 ---                                                                                                                  ---
 ---    Script used to handle the Nanosuit tactical map UI.                                                           ---
@@ -22,8 +22,6 @@ class "ui_tacmap" (CUIScriptWnd)
 function ui_tacmap:__init(parent) super()
     -- Variables
     self.m_parent = parent
-    self.m_last_update = 0
-    self.m_update_rate = 1 / 30 * 1000 -- 30 Hz
     self.m_show_minimap = ui_options.get([[video/hud/show_minimap]])
 
     -- Build UI
@@ -69,13 +67,7 @@ function ui_tacmap:destroy()
     self.m_parent = nil
 end
 
-function ui_tacmap:Update(force)
-    local tg = time_global()
-    if tg - self.m_last_update < self.m_update_rate then
-        return
-    end
-    self.m_last_update = tg
-
+function ui_tacmap:Update()
     CUIScriptWnd.Update(self)
 
     self:update_outline()

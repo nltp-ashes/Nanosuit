@@ -2,7 +2,7 @@
 ---                                                                                                                  ---
 ---    Original Author(s) : NLTP_ASHES                                                                               ---
 ---    Edited : N/A                                                                                                  ---
----    Date : 21/09/2026                                                                                             ---
+---    Date : 12/12/2026                                                                                             ---
 ---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
 ---                                                                                                                  ---
 ---    Script used to handle the Nanosuit defibrillator UI.                                                          ---
@@ -43,7 +43,7 @@ end
 function ui_defibrillator:destroy()
 end
 
-function ui_defibrillator:Update(force)
+function ui_defibrillator:Update()
     CUIScriptWnd.Update(self)
 
     if not db.actor:alive() or not self.m_parent.m_core.m_defibrillator.m_enabled then
