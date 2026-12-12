@@ -13,13 +13,16 @@
 -- Constants, global variables and imported functions
 -- ---------------------------------------------------------------------------------------------------------------------
 
+-- Imports
+tacmap_layers_enum      = nanosuit_utils.tacmap_layers_enum
+
 -- ---------------------------------------------------------------------------------------------------------------------
 -- Creature marker class
 -- ---------------------------------------------------------------------------------------------------------------------
 
 class "marker_creature" (nanosuit_tacmap_marker.abstract_marker)
 
-function marker_creature:__init(obj) super(nanosuit_tacmap_anchor_object.tacmap_anchor_object(obj:id()), "object")
+function marker_creature:__init(obj) super(nanosuit_tacmap_anchor_object.tacmap_anchor_object(obj:id()), tacmap_layers_enum.object)
     -- Variables
     self.m_obj = obj
 end

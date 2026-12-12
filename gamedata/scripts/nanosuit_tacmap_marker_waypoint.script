@@ -27,13 +27,16 @@
 -- Constants, global variables and imported functions
 -- ---------------------------------------------------------------------------------------------------------------------
 
+-- Imports
+tacmap_layers_enum      = nanosuit_utils.tacmap_layers_enum
+
 -- ---------------------------------------------------------------------------------------------------------------------
 -- Waypoint marker class
 -- ---------------------------------------------------------------------------------------------------------------------
 
 class "marker_waypoint" (nanosuit_tacmap_marker.abstract_marker)
 
-function marker_waypoint:__init(anchor, texture, color, size, rotates, edge_texture) super(anchor, "waypoint")
+function marker_waypoint:__init(anchor, texture, color, size, rotates, edge_texture) super(anchor, tacmap_layers_enum.waypoint)
     -- Variables
     self.m_texture = texture
     self.m_color = color

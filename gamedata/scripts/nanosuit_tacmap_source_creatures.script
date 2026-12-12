@@ -16,6 +16,9 @@
 -- Constants, global variables and imported functions
 -- ---------------------------------------------------------------------------------------------------------------------
 
+-- Imports
+tacmap_sources_enum     = nanosuit_utils.tacmap_sources_enum
+
 -- ---------------------------------------------------------------------------------------------------------------------
 -- Creatures source class
 -- ---------------------------------------------------------------------------------------------------------------------
@@ -52,7 +55,7 @@ function tacmap_source_creatures:update()
     local range_sqr = self.m_range * self.m_range
 
     for id, obj in pairs(self.m_objects) do
-        local key = "creature:" .. id
+        local key = tacmap_sources_enum.creatures .. ":" .. id
         if obj:position():distance_to_sqr(cam_pos) <= range_sqr and not self:is_hidden(obj) then
             self.m_markers[key] = self.m_markers[key] or nanosuit_tacmap_marker_creature.marker_creature(obj)
         else
@@ -72,7 +75,7 @@ end
 
 function tacmap_source_creatures:game_object_on_net_destroy(obj)
     self.m_objects[obj:id()] = nil
-    self.m_markers["creature:" .. obj:id()] = nil
+    self.m_markers[tacmap_sources_enum.creatures .. ":" .. obj:id()] = nil
 end
 
 function tacmap_source_creatures:is_hidden(obj)

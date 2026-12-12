@@ -14,13 +14,16 @@
 -- Constants, global variables and imported functions
 -- ---------------------------------------------------------------------------------------------------------------------
 
+-- Imports
+tacmap_layers_enum      = nanosuit_utils.tacmap_layers_enum
+
 -- ---------------------------------------------------------------------------------------------------------------------
 -- Task marker class
 -- ---------------------------------------------------------------------------------------------------------------------
 
 class "marker_task" (nanosuit_tacmap_marker.abstract_marker)
 
-function marker_task:__init(id, primary) super(nanosuit_tacmap_anchor_object.tacmap_anchor_object(id), "task")
+function marker_task:__init(id, primary) super(nanosuit_tacmap_anchor_object.tacmap_anchor_object(id), tacmap_layers_enum.task)
     -- Variables
     self.m_primary = primary
 end

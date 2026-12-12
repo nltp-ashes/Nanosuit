@@ -42,6 +42,8 @@ themes_enum             = { nanosuit_1 = "nanosuit_1", nanosuit_korean = "nanosu
 cloak_shaders_enum      = { crysis = "crysis", lv = "lv", legacy = "legacy" }
 log_levels_enum         = { debug = "DEBUG", info = "INFO", warning = "WARNING", error = "ERROR" }
 log_levels_prefix_enum  = { [log_levels_enum.debug] = "+", [log_levels_enum.info] = "", [log_levels_enum.warning] = "~", [log_levels_enum.error] = "!" }
+tacmap_layers_enum      = { object = 1, waypoint = 2, task = 3 }
+tacmap_sources_enum     = { creatures = "creatures", tasks = "tasks", waypoints = "waypoints" }
 
 -- Whitelists
 machine_guns_whitelist = {

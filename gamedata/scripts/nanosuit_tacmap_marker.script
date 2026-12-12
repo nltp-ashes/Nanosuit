@@ -9,8 +9,8 @@
 ---    knows how it looks.                                                                                           ---
 ---                                                                                                                  ---
 ---    Sources decide which markers exist, and the map draws them without knowing what kind of marker they are. A    ---
----    marker anchors to an object or to a position, and draws on one of LAYERS, later layers being drawn on top.    ---
----    Other addons can derive this class to draw their own markers, and add them through                            ---
+---    marker anchors to an object or to a position, and draws on one of nanosuit_utils.tacmap_layers_enum, higher   ---
+---    layers being drawn on top. Other addons can derive this class to draw their own markers, and add them through ---
 ---    nanosuit_tacmap_source_waypoints.                                                                             ---
 ---                                                                                                                  ---
 ---==================================================================================================================---
@@ -18,9 +18,6 @@
 -- ---------------------------------------------------------------------------------------------------------------------
 -- Constants, global variables and imported functions
 -- ---------------------------------------------------------------------------------------------------------------------
-
--- Constants
-LAYERS = { "object", "waypoint", "task" }
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- Marker class

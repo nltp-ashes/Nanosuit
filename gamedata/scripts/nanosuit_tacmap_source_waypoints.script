@@ -21,6 +21,9 @@
 -- Constants, global variables and imported functions
 -- ---------------------------------------------------------------------------------------------------------------------
 
+-- Imports
+tacmap_sources_enum     = nanosuit_utils.tacmap_sources_enum
+
 -- Globals
 local waypoints = {}
 
@@ -33,14 +36,14 @@ local waypoints = {}
 --- @param marker abstract_marker
 --- @return nil
 function add(key, marker)
-    waypoints["waypoint:" .. key] = marker
+    waypoints[tacmap_sources_enum.waypoints .. ":" .. key] = marker
 end
 
 --- Function used to remove a marker added with add.
 --- @param key string
 --- @return nil
 function remove(key)
-    waypoints["waypoint:" .. key] = nil
+    waypoints[tacmap_sources_enum.waypoints .. ":" .. key] = nil
 end
 
 -- ---------------------------------------------------------------------------------------------------------------------
