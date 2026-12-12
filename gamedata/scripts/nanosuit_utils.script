@@ -2,7 +2,7 @@
 ---                                                                                                                  ---
 ---    Original Author(s) : NLTP_ASHES                                                                               ---
 ---    Edited : N/A                                                                                                  ---
----    Date : 21/11/2026                                                                                             ---
+---    Date : 12/12/2026                                                                                             ---
 ---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
 ---                                                                                                                  ---
 ---    Script used to define various common functions defined in the scripts of the Nanosuit addon.                  ---
@@ -301,14 +301,15 @@ end
 
 --- Function used to get all the current targets of active tasks.
 --- The function returns for each target ID, the task ID, the target object, and the task type.
+--- @param route_plans table cache of route plans by source and target map, kept by the caller between calls
 --- @return table
-function get_all_task_targets()
+function get_all_task_targets(route_plans)
     local targets = {}
 
     -- Go through real game tasks
     local tm = task_manager.get_task_manager()
     for tsk_id, tsk in pairs(tm.task_info) do
-        local obj = this.get_true_task_target(tsk_id)
+        local obj = this.get_true_task_target(tsk_id, route_plans)
         if obj then
             targets[obj:id()] = { tsk_id = tsk_id, obj = obj, primary = tsk.storyline, secondary = not tsk.storyline }
         end
@@ -328,8 +329,9 @@ end
 --- Function used to get the current target of a task by its ID.
 --- The function returns a game object or nil if there is no target.
 --- @param tsk_id number
+--- @param route_plans table cache of route plans by source and target map, kept by the caller between calls
 --- @return game_object
-function get_true_task_target(tsk_id)
+function get_true_task_target(tsk_id, route_plans)
     -- Check if task is still active (tasks in task_manager.task_info can be completed but not yet removed)
     if db.actor:get_task(tsk_id, true) == nil then
         return nil
@@ -385,8 +387,17 @@ function get_true_task_target(tsk_id)
             return nil
         end
 
-        -- Calculate travel plan
-        local plan = this.get_route_plan_to_target(src_map, tgt_map, {})
+        -- Calculate travel plan, or reuse it (a plan only depends on its maps; false caches "no route")
+        local plans_from_src = route_plans[src_map]
+        if not plans_from_src then
+            plans_from_src = {}
+            route_plans[src_map] = plans_from_src
+        end
+        local plan = plans_from_src[tgt_map]
+        if plan == nil then
+            plan = this.get_route_plan_to_target(src_map, tgt_map, {}) or false
+            plans_from_src[tgt_map] = plan
+        end
 
         -- Get level changers between source level and next level in plan
         local lcs = plan and txr_routes.get_route(plan[1], plan[2])
