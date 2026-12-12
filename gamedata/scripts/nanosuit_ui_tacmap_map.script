@@ -38,10 +38,11 @@ function ui_tacmap_map:__init(parent, projection, sources) super()
     self.m_ui_map:SetTextureColor(self.m_theme.tacmap.map_bg)
     nanosuit_utils.scale_ui_element(self.m_ui_map, true, true, "left")
 
-    -- One container per layer, created from the lowest layer up, so that higher layers are always drawn on top
+    -- One container per layer, created from the lowest layer up, so that higher layers are always drawn on top.
+    -- Layers sit at this window's origin, like the projection, so a projected point is already an icon's position.
     self.m_ui_layers = {}
     for layer in spairs(invert_table(tacmap_layers_enum)) do
-        self.m_ui_layers[layer] = self.m_parent.m_xml:InitStatic("layer", self.m_ui_map)
+        self.m_ui_layers[layer] = self.m_parent.m_xml:InitStatic("layer", self)
     end
 end
 
@@ -95,12 +96,11 @@ function ui_tacmap_map:update_sources()
 end
 
 function ui_tacmap_map:update_markers()
-    local wnd_pos = self.m_ui_map:GetWndPos()
     local drawn = {}
 
     for _, source in ipairs(self.m_sources) do
         for key, marker in pairs(source.m_markers) do
-            if self:draw_marker(key, marker, wnd_pos) then
+            if self:draw_marker(key, marker) then
                 drawn[key] = true
             end
         end
@@ -114,7 +114,7 @@ function ui_tacmap_map:update_markers()
     end
 end
 
-function ui_tacmap_map:draw_marker(key, marker, wnd_pos)
+function ui_tacmap_map:draw_marker(key, marker)
     local pos, dir = marker:locate()
     if not pos then
         return false
@@ -137,8 +137,7 @@ function ui_tacmap_map:draw_marker(key, marker, wnd_pos)
         return false
     end
 
-    local local_pos = vector2():set(map_pos.x - wnd_pos.x, map_pos.y - wnd_pos.y)
-    self:get_icon(key, marker.m_layer):draw(texture, marker:get_color(self.m_theme), marker:get_size(), local_pos, heading)
+    self:get_icon(key, marker.m_layer):draw(texture, marker:get_color(self.m_theme), marker:get_size(), map_pos, heading)
     return true
 end
 

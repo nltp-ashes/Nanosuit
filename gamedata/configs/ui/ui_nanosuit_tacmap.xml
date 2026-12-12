@@ -34,8 +34,8 @@
         </progress>
     </visibility_bar>
 
-    <!-- Marker layer, placed over the whole map -->
-    <layer x="0" y="0" width="249" height="195" />
+    <!-- Marker layer, at the tacmap's origin so that icons are placed in screen coordinates -->
+    <layer x="0" y="0" width="0" height="0" />
 
     <!-- Marker icon -->
     <icon x="10" y="563" width="10" height="10" stretch="1" align="c" heading="1" heading_angle="0" />
