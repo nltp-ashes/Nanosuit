@@ -2,7 +2,7 @@
 ---                                                                                                                  ---
 ---    Original Author(s) : NLTP_ASHES                                                                               ---
 ---    Edited : N/A                                                                                                  ---
----    Date : 09/12/2026                                                                                             ---
+---    Date : 12/12/2026                                                                                             ---
 ---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
 ---                                                                                                                  ---
 ---    Script used to manage a pool of object to display in the Nanosuit tactical map UI.                            ---
@@ -41,6 +41,7 @@ function ui_tacmap_object_pool:__init()
     self.m_task_targets_cache = {}
     self.m_task_targets_cache_last_update = 0
     self.m_task_targets_cache_update_rate = 2000 -- 0.5 Hz
+    self.m_route_plans = {}
 
     -- Initialize pool
     for id, obj in pairs(gameobjects_registry) do
@@ -72,7 +73,7 @@ function ui_tacmap_object_pool:update()
     self.m_task_targets_cache = {}
 
     -- Update cache with current task targets
-    local all_targets = nanosuit_utils.get_all_task_targets()
+    local all_targets = nanosuit_utils.get_all_task_targets(self.m_route_plans)
     for tgt_id, info in pairs(all_targets) do
         self.m_task_targets_cache[tgt_id] = { tsk_id = info.tsk_id, primary = info.primary, secondary = info.secondary }
     end
