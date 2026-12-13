@@ -47,7 +47,7 @@ function ui_tacmap_map:__finalize()
 end
 
 function ui_tacmap_map:destroy()
-    self:release_icons()
+    nanosuit_utils.destroy_table(self.m_icons)
     self.m_parent = nil
 end
 
@@ -151,11 +151,4 @@ function ui_tacmap_map:get_icon(key, layer)
         self.m_icons[key] = ui_icon
     end
     return ui_icon
-end
-
-function ui_tacmap_map:release_icons()
-    for key, ui_icon in pairs(self.m_icons) do
-        ui_icon:destroy()
-        self.m_icons[key] = nil
-    end
 end

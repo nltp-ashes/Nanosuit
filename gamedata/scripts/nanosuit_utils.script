@@ -274,6 +274,16 @@ function version_to_number(version)
     return tonumber(major) * 1000000 + tonumber(minor) * 1000 + tonumber(patch)
 end
 
+--- Function used to destroy every element of a table, emptying the table as it goes.
+--- Every element must have a destroy method.
+--- @param tbl table
+function destroy_table(tbl)
+    for key, element in pairs(tbl) do
+        element:destroy()
+        tbl[key] = nil
+    end
+end
+
 -- ---------------------------------------------------------------------------------------------------------------------
 -- Renderer functions
 -- ---------------------------------------------------------------------------------------------------------------------
