@@ -2,16 +2,17 @@
 ---                                                                                                                  ---
 ---    Original Author(s) : NLTP_ASHES                                                                               ---
 ---    Edited : N/A                                                                                                  ---
----    Date : 12/12/2026                                                                                             ---
+---    Date : 13/12/2026                                                                                             ---
 ---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
 ---                                                                                                                  ---
----    Script used to define what a marker on the Nanosuit tactical map is : something anchored somewhere, that      ---
----    knows how it looks.                                                                                           ---
+---    Script used to define what a marker on the Nanosuit tactical map is : something placed somewhere, that knows  ---
+---    how it looks.                                                                                                 ---
 ---                                                                                                                  ---
 ---    Sources decide which markers exist, and the map draws them without knowing what kind of marker they are. A    ---
----    marker anchors to an object or to a position, and draws on one of nanosuit_utils.tacmap_layers_enum, higher   ---
----    layers being drawn on top. Other addons can derive this class to draw their own markers, and add them through ---
----    nanosuit_tacmap_source_waypoints.                                                                             ---
+---    marker draws on one of nanosuit_utils.tacmap_layers_enum, higher layers being drawn on top. Every derived     ---
+---    marker places itself in its constructor, with set_object or set_position. An object marker follows the online ---
+---    object, then its server position while it is offline on this level. Other addons can derive this class to     ---
+---    draw their own markers, and add them through nanosuit_tacmap_source_waypoints.                                ---
 ---                                                                                                                  ---
 ---==================================================================================================================---
 
@@ -25,19 +26,53 @@
 
 class "abstract_marker"
 
-function abstract_marker:__init(anchor, layer)
+function abstract_marker:__init(layer)
     -- Variables
-    self.m_anchor = anchor
     self.m_layer = layer
+    self.m_id = nil
+    self.m_pos = nil
+    self.m_level_name = nil
 end
 
 function abstract_marker:__finalize()
 end
 
+--- Function used to place the marker on an object, which it follows.
+--- @param id number the object's id
+function abstract_marker:set_object(id)
+    self.m_id = id
+    self.m_pos = nil
+    self.m_level_name = nil
+end
+
+--- Function used to place the marker at a fixed position.
+--- @param pos vector
+--- @param level_name string the level the position is on
+function abstract_marker:set_position(pos, level_name)
+    self.m_id = nil
+    self.m_pos = pos
+    self.m_level_name = level_name
+end
+
 --- Function used to get where the marker is now.
 --- @return vector|nil, vector|nil position and direction, both nil when the marker is nowhere on this level
 function abstract_marker:locate()
-    return self.m_anchor:locate()
+    if self.m_id then
+        local obj = level.object_by_id(self.m_id)
+        if obj then
+            return obj:position(), obj:direction()
+        end
+        local se_obj = alife_object(self.m_id)
+        if se_obj and simulation_objects.is_on_the_same_level(alife():actor(), se_obj) then
+            return se_obj.position, nil
+        end
+        return nil, nil
+    end
+
+    if level.name() ~= self.m_level_name then
+        return nil, nil
+    end
+    return self.m_pos, nil
 end
 
 --- Function used to get the texture drawn when the marker is within the map.

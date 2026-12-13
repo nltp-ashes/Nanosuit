@@ -2,7 +2,7 @@
 ---                                                                                                                  ---
 ---    Original Author(s) : NLTP_ASHES                                                                               ---
 ---    Edited : N/A                                                                                                  ---
----    Date : 12/12/2026                                                                                             ---
+---    Date : 13/12/2026                                                                                             ---
 ---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
 ---                                                                                                                  ---
 ---    Script used to show the target of a task on the Nanosuit tactical map, with an arrow on the map's edge when   ---
@@ -23,7 +23,9 @@ tacmap_layers_enum      = nanosuit_utils.tacmap_layers_enum
 
 class "marker_task" (nanosuit_tacmap_marker.abstract_marker)
 
-function marker_task:__init(id, primary) super(nanosuit_tacmap_anchor_object.tacmap_anchor_object(id), tacmap_layers_enum.task)
+function marker_task:__init(id, primary) super(tacmap_layers_enum.task)
+    self:set_object(id)
+
     -- Variables
     self.m_primary = primary
 end

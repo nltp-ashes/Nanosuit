@@ -2,7 +2,7 @@
 ---                                                                                                                  ---
 ---    Original Author(s) : NLTP_ASHES                                                                               ---
 ---    Edited : N/A                                                                                                  ---
----    Date : 12/12/2026                                                                                             ---
+---    Date : 13/12/2026                                                                                             ---
 ---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
 ---                                                                                                                  ---
 ---    Script used to let other scripts and addons put their own markers on the Nanosuit tactical map.               ---
@@ -11,8 +11,8 @@
 ---    which happens on every load and level change, so an addon re-adds its waypoints after each load. Keys only    ---
 ---    need to be unique among waypoints. Usage :                                                                    ---
 ---                                                                                                                  ---
----    - nanosuit_tacmap_source_waypoints.add(key, marker) : marker is usually a                                     ---
----      nanosuit_tacmap_marker_waypoint.marker_waypoint                                                             ---
+---    - nanosuit_tacmap_source_waypoints.add(key, marker) : marker is usually one of the classes of                 ---
+---      nanosuit_tacmap_marker_waypoint                                                                             ---
 ---    - nanosuit_tacmap_source_waypoints.remove(key)                                                                ---
 ---                                                                                                                  ---
 ---==================================================================================================================---

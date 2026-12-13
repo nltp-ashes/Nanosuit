@@ -2,19 +2,23 @@
 ---                                                                                                                  ---
 ---    Original Author(s) : NLTP_ASHES                                                                               ---
 ---    Edited : N/A                                                                                                  ---
----    Date : 12/12/2026                                                                                             ---
+---    Date : 13/12/2026                                                                                             ---
 ---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
 ---                                                                                                                  ---
 ---    Script used to show a waypoint added by another script on the Nanosuit tactical map, with the look it was     ---
 ---    given.                                                                                                        ---
 ---                                                                                                                  ---
----    A waypoint marker is built from an anchor, nanosuit_tacmap_anchor_object or nanosuit_tacmap_anchor_position,  ---
----    and its look :                                                                                                ---
+---    A waypoint is placed on an object or at a position, and given its look :                                      ---
+---                                                                                                                  ---
+---    - marker_waypoint_object(id, texture, color, size, rotates, edge_texture)                                     ---
+---    - marker_waypoint_position(pos, level_name, texture, color, size, rotates, edge_texture)                      ---
+---                                                                                                                  ---
+---    Where :                                                                                                       ---
 ---                                                                                                                  ---
 ---    - texture : the icon's texture                                                                                ---
 ---    - color : the icon's color                                                                                    ---
 ---    - size : a vector2, in UI units                                                                               ---
----    - rotates : true to turn the icon to the anchor's direction                                                   ---
+---    - rotates : true to turn the icon to the object's direction                                                   ---
 ---    - edge_texture : the arrow drawn on the map's edge when the waypoint is out of range, or nil to hide it       ---
 ---      instead                                                                                                     ---
 ---                                                                                                                  ---
@@ -31,12 +35,12 @@
 tacmap_layers_enum      = nanosuit_utils.tacmap_layers_enum
 
 -- ---------------------------------------------------------------------------------------------------------------------
--- Waypoint marker class
+-- Waypoint marker classes
 -- ---------------------------------------------------------------------------------------------------------------------
 
-class "marker_waypoint" (nanosuit_tacmap_marker.abstract_marker)
+class "abstract_marker_waypoint" (nanosuit_tacmap_marker.abstract_marker)
 
-function marker_waypoint:__init(anchor, texture, color, size, rotates, edge_texture) super(anchor, tacmap_layers_enum.waypoint)
+function abstract_marker_waypoint:__init(texture, color, size, rotates, edge_texture) super(tacmap_layers_enum.waypoint)
     -- Variables
     self.m_texture = texture
     self.m_color = color
@@ -45,25 +49,43 @@ function marker_waypoint:__init(anchor, texture, color, size, rotates, edge_text
     self.m_edge_texture = edge_texture
 end
 
-function marker_waypoint:__finalize()
+function abstract_marker_waypoint:__finalize()
 end
 
-function marker_waypoint:get_texture()
+function abstract_marker_waypoint:get_texture()
     return self.m_texture
 end
 
-function marker_waypoint:get_color(theme)
+function abstract_marker_waypoint:get_color(theme)
     return self.m_color
 end
 
-function marker_waypoint:get_size()
+function abstract_marker_waypoint:get_size()
     return self.m_size
 end
 
-function marker_waypoint:rotates()
+function abstract_marker_waypoint:rotates()
     return self.m_rotates
 end
 
-function marker_waypoint:get_edge_texture()
+function abstract_marker_waypoint:get_edge_texture()
     return self.m_edge_texture
+end
+
+class "marker_waypoint_object" (abstract_marker_waypoint)
+
+function marker_waypoint_object:__init(id, texture, color, size, rotates, edge_texture) super(texture, color, size, rotates, edge_texture)
+    self:set_object(id)
+end
+
+function marker_waypoint_object:__finalize()
+end
+
+class "marker_waypoint_position" (abstract_marker_waypoint)
+
+function marker_waypoint_position:__init(pos, level_name, texture, color, size, rotates, edge_texture) super(texture, color, size, rotates, edge_texture)
+    self:set_position(pos, level_name)
+end
+
+function marker_waypoint_position:__finalize()
 end
