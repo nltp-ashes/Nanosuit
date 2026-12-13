@@ -22,12 +22,9 @@ tacmap_layers_enum      = nanosuit_utils.tacmap_layers_enum
 
 class "ui_tacmap_map" (CUIScriptWnd)
 
-function ui_tacmap_map:__init(parent, projection, sources) super()
+function ui_tacmap_map:__init(parent) super()
     -- Variables
     self.m_parent = parent
-    self.m_theme = parent.m_parent.m_theme
-    self.m_projection = projection
-    self.m_sources = sources
     self.m_last_update = 0
     self.m_update_rate = 1 / 30 * 1000 -- 30 Hz
     self.m_icons = {}
@@ -35,7 +32,7 @@ function ui_tacmap_map:__init(parent, projection, sources) super()
     -- Build UI
     self.m_ui_map = self.m_parent.m_xml:InitStatic("map", self)
     self.m_ui_map:InitTexture("ui_nanosuit_tacmap_map")
-    self.m_ui_map:SetTextureColor(self.m_theme.tacmap.map_bg)
+    self.m_ui_map:SetTextureColor(self.m_parent.m_parent.m_theme.tacmap.map_bg)
     nanosuit_utils.scale_ui_element(self.m_ui_map, true, true, "left")
 
     -- One container per layer, created from the lowest layer up, so that higher layers are always drawn on top.
@@ -81,16 +78,16 @@ end
 function ui_tacmap_map:update_map(enabled)
     if not enabled then
         self.m_ui_map:InitTexture("ui_nanosuit_tacmap_map_malfunction")
-        self.m_ui_map:SetTextureColor(self.m_theme.shared.background)
+        self.m_ui_map:SetTextureColor(self.m_parent.m_parent.m_theme.shared.background)
         return
     end
 
     self.m_ui_map:InitTexture("ui_nanosuit_tacmap_map")
-    self.m_ui_map:SetTextureColor(self.m_theme.tacmap.map_bg)
+    self.m_ui_map:SetTextureColor(self.m_parent.m_parent.m_theme.tacmap.map_bg)
 end
 
 function ui_tacmap_map:update_sources()
-    for _, source in pairs(self.m_sources) do
+    for _, source in pairs(self.m_parent.m_sources) do
         source:update()
     end
 end
@@ -98,7 +95,7 @@ end
 function ui_tacmap_map:update_markers()
     local drawn = {}
 
-    for name, source in pairs(self.m_sources) do
+    for name, source in pairs(self.m_parent.m_sources) do
         for marker_key, marker in pairs(source.m_markers) do
             local key = name .. ":" .. marker_key
             if self:draw_marker(key, marker) then
@@ -121,16 +118,16 @@ function ui_tacmap_map:draw_marker(key, marker)
         return false
     end
 
-    local map_pos = self.m_projection:pos_world_to_map(world_pos)
+    local map_pos = self.m_parent.m_projection:pos_world_to_map(world_pos)
     local texture, map_heading
 
-    if self.m_projection:is_within_bounds(map_pos) then
+    if self.m_parent.m_projection:is_within_bounds(map_pos) then
         texture = marker:get_texture()
-        map_heading = marker:rotates() and world_dir and self.m_projection:dir_world_to_map(world_dir) or 0
+        map_heading = marker:rotates() and world_dir and self.m_parent.m_projection:dir_world_to_map(world_dir) or 0
     else
         texture = marker:get_edge_texture()
         if texture then
-            map_pos, map_heading = self.m_projection:get_bounds_intersection(map_pos)
+            map_pos, map_heading = self.m_parent.m_projection:get_bounds_intersection(map_pos)
         end
     end
 
@@ -139,7 +136,7 @@ function ui_tacmap_map:draw_marker(key, marker)
     end
 
     local ui_icon = self:get_icon(key, marker.m_layer)
-    ui_icon:draw(texture, marker:get_color(self.m_theme), marker:get_size(), map_pos, map_heading)
+    ui_icon:draw(texture, marker:get_color(self.m_parent.m_parent.m_theme), marker:get_size(), map_pos, map_heading)
     return true
 end
 
