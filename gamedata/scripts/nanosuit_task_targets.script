@@ -86,6 +86,11 @@ function task_targets:get_object_target(id)
         return nil
     end
 
+    -- Some server objects have an invalid game vertex, which points to no level
+    if not game_graph():valid_vertex_id(se_obj.m_game_vertex_id) then
+        return nil
+    end
+
     if simulation_objects.is_on_the_same_level(alife():actor(), se_obj) then
         return se_obj.id
     end
@@ -93,12 +98,11 @@ function task_targets:get_object_target(id)
 end
 
 function task_targets:get_level_changer_towards(se_obj)
-    local lid = game_graph():vertex(se_obj.m_game_vertex_id):level_id()
-    local tgt_level = lid and lid < 50 and alife():level_name(lid)
+    local tgt_level = alife():level_name(game_graph():vertex(se_obj.m_game_vertex_id):level_id())
 
     -- Levels added by addons that did not register in txr_routes have no route to plan through
     local src_map = txr_routes.sec_to_map[level.name()]
-    local tgt_map = tgt_level and txr_routes.sec_to_map[tgt_level]
+    local tgt_map = txr_routes.sec_to_map[tgt_level]
     if not src_map or not tgt_map then
         return nil
     end
