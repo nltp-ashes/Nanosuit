@@ -72,6 +72,12 @@ function abstract_marker:locate()
     return self.m_pos, nil
 end
 
+--- Function used to get the layer the marker is drawn on.
+--- @return number one of nanosuit_utils.tacmap_layers_enum
+function abstract_marker:get_layer()
+    return self.m_layer
+end
+
 --- Function used to get the texture drawn when the marker is within the map.
 --- @return string
 function abstract_marker:get_texture()

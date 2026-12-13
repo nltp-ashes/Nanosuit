@@ -2,7 +2,7 @@
 ---                                                                                                                  ---
 ---    Original Author(s) : NLTP_ASHES                                                                               ---
 ---    Edited : N/A                                                                                                  ---
----    Date : 12/12/2026                                                                                             ---
+---    Date : 13/12/2026                                                                                             ---
 ---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
 ---                                                                                                                  ---
 ---    Script used to handle the icon of one marker drawn on the Nanosuit tactical map.                              ---
@@ -35,6 +35,10 @@ end
 function ui_tacmap_icon:destroy()
     self.m_container:DetachChild(self.m_ui_icon)
     self.m_container = nil
+end
+
+function ui_tacmap_icon:get_layer()
+    return self.m_layer
 end
 
 function ui_tacmap_icon:draw(texture, color, size, pos, heading)

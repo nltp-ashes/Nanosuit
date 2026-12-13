@@ -135,14 +135,14 @@ function ui_tacmap_map:draw_marker(key, marker)
         return false
     end
 
-    local ui_icon = self:get_icon(key, marker.m_layer)
+    local ui_icon = self:get_icon(key, marker:get_layer())
     ui_icon:draw(texture, marker:get_color(self.m_parent.m_parent.m_theme), marker:get_size(), map_pos, map_heading)
     return true
 end
 
 function ui_tacmap_map:get_icon(key, layer)
     local ui_icon = self.m_icons[key]
-    if ui_icon and ui_icon.m_layer ~= layer then
+    if ui_icon and ui_icon:get_layer() ~= layer then
         ui_icon:destroy()
         ui_icon = nil
     end
