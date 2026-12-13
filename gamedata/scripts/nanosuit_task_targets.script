@@ -2,14 +2,15 @@
 ---                                                                                                                  ---
 ---    Original Author(s) : NLTP_ASHES                                                                               ---
 ---    Edited : N/A                                                                                                  ---
----    Date : 12/12/2026                                                                                             ---
+---    Date : 13/12/2026                                                                                             ---
 ---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
 ---                                                                                                                  ---
 ---    Script used to find where the player's active tasks point to on the current level.                            ---
 ---                                                                                                                  ---
----    Targets are resolved through server objects, so a target shows whether it is online or offline. A target held ---
----    in an inventory points to its outermost holder, and a target on another level points to the level changer     ---
----    that starts the shortest route to it. A target the player holds points nowhere.                               ---
+---    Targets are server objects, so they show online or offline. A target points to :                              ---
+---    - its outermost holder, when it is in an inventory                                                            ---
+---    - the level changer starting the shortest route to it, when it is on another level                            ---
+---    - nowhere, when the player holds it                                                                           ---
 ---                                                                                                                  ---
 ---==================================================================================================================---
 

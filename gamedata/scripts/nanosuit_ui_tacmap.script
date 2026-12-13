@@ -7,15 +7,15 @@
 ---                                                                                                                  ---
 ---    Script used to handle the Nanosuit tactical map UI.                                                           ---
 ---                                                                                                                  ---
----    Other addons add their own markers by wrapping ui_tacmap:create_sources : call the original, then add a       ---
----    source to the table it returns, under a name no other source uses. A source derives from                      ---
----    nanosuit_tacmap_source.abstract_source and fills m_markers with markers derived from                          ---
----    nanosuit_tacmap_marker.abstract_marker. Marker keys only need to be unique within their source.               ---
+---    To add markers from another addon, wrap ui_tacmap:create_sources :                                            ---
+---    - call the original, then add a source under a unique name to the table it returns                            ---
+---    - the source derives from nanosuit_tacmap_source.abstract_source                                              ---
+---    - its markers derive from nanosuit_tacmap_marker.abstract_marker                                              ---
 ---                                                                                                                  ---
----    Layers are drawn from the lowest value of nanosuit_utils.tacmap_layers_enum up. An addon that wants a layer   ---
----    of its own adds an entry to that table in on_game_start, at a value no other layer uses (e.g. 1.5 to draw     ---
----    between objects and tasks). It must add to the table, never replace it, since every script holds the same     ---
----    table.                                                                                                        ---
+---    To add a layer, add an entry to nanosuit_utils.tacmap_layers_enum in on_game_start :                          ---
+---    - lower values are drawn first (e.g. 1.5 draws between objects and tasks)                                     ---
+---    - use a value no other layer uses                                                                             ---
+---    - add to the table, never replace it, since every script holds the same table                                 ---
 ---                                                                                                                  ---
 ---==================================================================================================================---
 

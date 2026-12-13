@@ -2,14 +2,13 @@
 ---                                                                                                                  ---
 ---    Original Author(s) : NLTP_ASHES                                                                               ---
 ---    Edited : N/A                                                                                                  ---
----    Date : 12/12/2026                                                                                             ---
+---    Date : 13/12/2026                                                                                             ---
 ---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
 ---                                                                                                                  ---
 ---    Script used to project world positions and directions onto the Nanosuit tactical map.                         ---
 ---                                                                                                                  ---
----    The map's shape is a polygon around the player's point. Its scale is set once, so that the polygon's corner   ---
----    farthest from the player's point sits at the range the projection is given. Every point it takes or returns   ---
----    is in absolute UI coordinates : a widget subtracts its own position to place a child on it.                   ---
+---    - The range is the distance shown at the map shape's corner farthest from the player.                         ---
+---    - Every point it takes or returns is in absolute UI coordinates.                                              ---
 ---                                                                                                                  ---
 ---==================================================================================================================---
 

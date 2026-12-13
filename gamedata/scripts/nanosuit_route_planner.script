@@ -2,13 +2,12 @@
 ---                                                                                                                  ---
 ---    Original Author(s) : NLTP_ASHES                                                                               ---
 ---    Edited : N/A                                                                                                  ---
----    Date : 12/12/2026                                                                                             ---
+---    Date : 13/12/2026                                                                                             ---
 ---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
 ---                                                                                                                  ---
 ---    Script used to plan the shortest route between two maps, through the level changers registered in txr_routes. ---
 ---                                                                                                                  ---
----    A route only depends on its two maps, so each plan is computed once and kept for the planner's lifetime. A    ---
----    map pair with no route is kept as false, so it is not searched again either.                                  ---
+---    Plans are cached for the planner's lifetime, missing routes included (kept as false).                         ---
 ---                                                                                                                  ---
 ---==================================================================================================================---
 

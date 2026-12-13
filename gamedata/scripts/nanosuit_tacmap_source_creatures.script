@@ -7,8 +7,7 @@
 ---                                                                                                                  ---
 ---    Script used to show the stalkers, mutants and vehicles around the player on the Nanosuit tactical map.        ---
 ---                                                                                                                  ---
----    Creatures within the minimap's range are always online, since the online radius is far larger than that       ---
----    range, so this source only tracks game objects.                                                               ---
+---    Only online objects are tracked, since the online radius is far larger than the minimap's range.              ---
 ---                                                                                                                  ---
 ---==================================================================================================================---
 

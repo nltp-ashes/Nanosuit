@@ -5,13 +5,11 @@
 ---    Date : 13/12/2026                                                                                             ---
 ---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
 ---                                                                                                                  ---
----    Script used to define what a marker on the Nanosuit tactical map is : something placed somewhere, that knows  ---
----    how it looks.                                                                                                 ---
+---    Script used to define a marker of the Nanosuit tactical map : something placed somewhere, that knows how it   ---
+---    looks.                                                                                                        ---
 ---                                                                                                                  ---
----    Sources decide which markers exist, and the map draws them without knowing what kind of marker they are. A    ---
----    marker draws on one of nanosuit_utils.tacmap_layers_enum, higher layers being drawn on top. Every derived     ---
----    marker places itself in its constructor, with set_object or set_position. An object marker follows the online ---
----    object, then its server position while it is offline on this level.                                           ---
+---    - Every derived marker places itself in its constructor, with set_object or set_position.                     ---
+---    - An object marker follows the online object, then its server position while it is offline on this level.     ---
 ---                                                                                                                  ---
 ---==================================================================================================================---
 
