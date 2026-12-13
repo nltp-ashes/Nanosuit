@@ -2,7 +2,7 @@
 ---                                                                                                                  ---
 ---    Original Author(s) : NLTP_ASHES                                                                               ---
 ---    Edited : N/A                                                                                                  ---
----    Date : 12/12/2026                                                                                             ---
+---    Date : 13/12/2026                                                                                             ---
 ---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
 ---                                                                                                                  ---
 ---    Script used to handle the Nanosuit tactical map UI.                                                           ---
@@ -27,8 +27,7 @@ function ui_tacmap:__init(parent) super()
     self.m_projection = nanosuit_tacmap_projection.tacmap_projection(self.m_range)
     self.m_sources = {
         nanosuit_tacmap_source_creatures.tacmap_source_creatures(self.m_range),
-        nanosuit_tacmap_source_tasks.tacmap_source_tasks(),
-        nanosuit_tacmap_source_waypoints.tacmap_source_waypoints()
+        nanosuit_tacmap_source_tasks.tacmap_source_tasks()
     }
 
     -- Build UI

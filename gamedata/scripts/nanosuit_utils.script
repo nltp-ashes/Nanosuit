@@ -2,7 +2,7 @@
 ---                                                                                                                  ---
 ---    Original Author(s) : NLTP_ASHES                                                                               ---
 ---    Edited : N/A                                                                                                  ---
----    Date : 12/12/2026                                                                                             ---
+---    Date : 13/12/2026                                                                                             ---
 ---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
 ---                                                                                                                  ---
 ---    Script used to define various common functions defined in the scripts of the Nanosuit addon.                  ---
@@ -43,7 +43,7 @@ cloak_shaders_enum      = { crysis = "crysis", lv = "lv", legacy = "legacy" }
 log_levels_enum         = { debug = "DEBUG", info = "INFO", warning = "WARNING", error = "ERROR" }
 log_levels_prefix_enum  = { [log_levels_enum.debug] = "+", [log_levels_enum.info] = "", [log_levels_enum.warning] = "~", [log_levels_enum.error] = "!" }
 tacmap_layers_enum      = { object = 1, waypoint = 2, task = 3 }
-tacmap_sources_enum     = { creatures = "creatures", tasks = "tasks", waypoints = "waypoints" }
+tacmap_sources_enum     = { creatures = "creatures", tasks = "tasks" }
 
 -- Whitelists
 machine_guns_whitelist = {

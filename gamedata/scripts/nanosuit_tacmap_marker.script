@@ -11,8 +11,7 @@
 ---    Sources decide which markers exist, and the map draws them without knowing what kind of marker they are. A    ---
 ---    marker draws on one of nanosuit_utils.tacmap_layers_enum, higher layers being drawn on top. Every derived     ---
 ---    marker places itself in its constructor, with set_object or set_position. An object marker follows the online ---
----    object, then its server position while it is offline on this level. Other addons can derive this class to     ---
----    draw their own markers, and add them through nanosuit_tacmap_source_waypoints.                                ---
+---    object, then its server position while it is offline on this level.                                           ---
 ---                                                                                                                  ---
 ---==================================================================================================================---
 
