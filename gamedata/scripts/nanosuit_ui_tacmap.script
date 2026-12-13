@@ -9,8 +9,8 @@
 ---                                                                                                                  ---
 ---    To add markers from another addon, wrap ui_tacmap:create_sources :                                            ---
 ---    - call the original, then add a source under a unique name to the table it returns                            ---
----    - the source derives from nanosuit_tacmap_source.abstract_source                                              ---
----    - its markers derive from nanosuit_tacmap_marker.abstract_marker                                              ---
+---    - the source derives from nanosuit_ui_tacmap_source.abstract_source                                           ---
+---    - its markers derive from nanosuit_ui_tacmap_marker.abstract_marker                                           ---
 ---                                                                                                                  ---
 ---    To add a layer, add an entry to nanosuit_utils.tacmap_layers_enum in on_game_start :                          ---
 ---    - lower values are drawn first (e.g. 1.5 draws between objects and tasks)                                     ---
@@ -37,7 +37,7 @@ function ui_tacmap:__init(parent) super()
     self.m_parent = parent
     self.m_show_minimap = ui_options.get([[video/hud/show_minimap]])
     self.m_range = 85
-    self.m_projection = nanosuit_tacmap_projection.tacmap_projection(self.m_range)
+    self.m_projection = nanosuit_ui_tacmap_projection.tacmap_projection(self.m_range)
     self.m_sources = self:create_sources()
 
     -- Build UI
@@ -81,12 +81,10 @@ function ui_tacmap:destroy()
     self.m_parent = nil
 end
 
---- Function used to create the tactical map's sources, each time the tactical map is built.
---- @return table the sources, by name
 function ui_tacmap:create_sources()
     return {
-        [tacmap_sources_enum.creatures] = nanosuit_tacmap_source_creatures.tacmap_source_creatures(self.m_range),
-        [tacmap_sources_enum.tasks]     = nanosuit_tacmap_source_tasks.tacmap_source_tasks(),
+        [tacmap_sources_enum.creatures] = nanosuit_ui_tacmap_source_creatures.tacmap_source_creatures(self.m_range),
+        [tacmap_sources_enum.tasks]     = nanosuit_ui_tacmap_source_tasks.tacmap_source_tasks(),
     }
 end
 

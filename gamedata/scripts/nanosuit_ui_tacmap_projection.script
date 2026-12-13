@@ -2,7 +2,7 @@
 ---                                                                                                                  ---
 ---    Original Author(s) : NLTP_ASHES                                                                               ---
 ---    Edited : N/A                                                                                                  ---
----    Date : 13/12/2026                                                                                             ---
+---    Date : 14/12/2026                                                                                             ---
 ---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
 ---                                                                                                                  ---
 ---    Script used to project world positions and directions onto the Nanosuit tactical map.                         ---
@@ -65,7 +65,6 @@ function tacmap_projection:get_resolution()
     return farthest / self.m_range
 end
 
--- Splits a world XZ offset into its right and forward components, relative to where the camera looks.
 function tacmap_projection:to_camera_space(x, z)
     local cam_dir = device().cam_dir
     local length = math.sqrt(cam_dir.x * cam_dir.x + cam_dir.z * cam_dir.z)
@@ -90,7 +89,6 @@ function tacmap_projection:dir_world_to_map(dir)
     return math.atan2(-right, forward)
 end
 
--- Casts a ray from the player to map_pos, and returns where it first leaves the bounds and the ray's heading.
 function tacmap_projection:get_bounds_intersection(map_pos)
     local px, py = self.m_player.x, self.m_player.y
     local rx, ry = map_pos.x - px, map_pos.y - py

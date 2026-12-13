@@ -2,11 +2,10 @@
 ---                                                                                                                  ---
 ---    Original Author(s) : NLTP_ASHES                                                                               ---
 ---    Edited : N/A                                                                                                  ---
----    Date : 13/12/2026                                                                                             ---
+---    Date : 14/12/2026                                                                                             ---
 ---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
 ---                                                                                                                  ---
----    Script used to show the target of a task on the Nanosuit tactical map, with an arrow on the map's edge when   ---
----    it is out of range.                                                                                           ---
+---    Script used to show a stalker, a mutant or a vehicle on the Nanosuit tactical map.                            ---
 ---                                                                                                                  ---
 ---==================================================================================================================---
 
@@ -18,29 +17,56 @@
 tacmap_layers_enum      = nanosuit_utils.tacmap_layers_enum
 
 -- ---------------------------------------------------------------------------------------------------------------------
--- Task marker class
+-- Creature marker class
 -- ---------------------------------------------------------------------------------------------------------------------
 
-class "marker_task" (nanosuit_tacmap_marker.abstract_marker)
+class "marker_creature" (nanosuit_ui_tacmap_marker.abstract_marker)
 
-function marker_task:__init(id, primary) super(tacmap_layers_enum.task)
-    self:set_object(id)
+function marker_creature:__init(obj) super(tacmap_layers_enum.object)
+    self:set_object(obj:id())
 
     -- Variables
-    self.m_primary = primary
+    self.m_obj = obj
 end
 
-function marker_task:__finalize()
+function marker_creature:__finalize()
 end
 
-function marker_task:get_texture()
-    return "ui_nanosuit_tacmap_task_point"
+function marker_creature:get_texture()
+    if IsCar(self.m_obj) then
+        return "ui_nanosuit_tacmap_vehicle"
+    end
+    if not self.m_obj:alive() then
+        return "ui_nanosuit_tacmap_body"
+    end
+    return "ui_nanosuit_tacmap_object"
 end
 
-function marker_task:get_color(theme)
-    return self.m_primary and theme.tacmap.icon_primary_task or theme.tacmap.icon_secondary_task
+function marker_creature:get_color(theme)
+    if IsCar(self.m_obj) then
+        return theme.tacmap.icon_default
+    end
+    if not self.m_obj:alive() then
+        return self:is_looted() and theme.tacmap.icon_looted or theme.tacmap.icon_default
+    end
+    if IsStalker(self.m_obj) then
+        return theme.shared.relations[self.m_obj:relation(db.actor)] or theme.tacmap.icon_default
+    end
+    return theme.tacmap.icon_default
 end
 
-function marker_task:get_edge_texture()
-    return "ui_nanosuit_tacmap_task_arrow"
+function marker_creature:get_size()
+    if IsCar(self.m_obj) then
+        return vector2():set(15, 15)
+    end
+    return vector2():set(10, 10)
+end
+
+function marker_creature:rotates()
+    return IsCar(self.m_obj) or self.m_obj:alive()
+end
+
+function marker_creature:is_looted()
+    local id, name = self.m_obj:id(), self.m_obj:name()
+    return se_load_var(id, name, "death_dropped") or se_load_var(id, name, "looted")
 end
