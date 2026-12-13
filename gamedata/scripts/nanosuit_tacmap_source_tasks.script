@@ -2,7 +2,7 @@
 ---                                                                                                                  ---
 ---    Original Author(s) : NLTP_ASHES                                                                               ---
 ---    Edited : N/A                                                                                                  ---
----    Date : 12/12/2026                                                                                             ---
+---    Date : 13/12/2026                                                                                             ---
 ---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
 ---                                                                                                                  ---
 ---    Script used to show the targets of the player's active tasks on the Nanosuit tactical map.                    ---
@@ -12,9 +12,6 @@
 -- ---------------------------------------------------------------------------------------------------------------------
 -- Constants, global variables and imported functions
 -- ---------------------------------------------------------------------------------------------------------------------
-
--- Imports
-tacmap_sources_enum     = nanosuit_utils.tacmap_sources_enum
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- Tasks source class
@@ -34,6 +31,6 @@ function tacmap_source_tasks:refresh()
     self.m_markers = {}
 
     for id, primary in pairs(self.m_task_targets:get_all()) do
-        self.m_markers[tacmap_sources_enum.tasks .. ":" .. id] = nanosuit_tacmap_marker_task.marker_task(id, primary)
+        self.m_markers[id] = nanosuit_tacmap_marker_task.marker_task(id, primary)
     end
 end

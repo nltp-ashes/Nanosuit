@@ -90,7 +90,7 @@ function ui_tacmap_map:update_map(enabled)
 end
 
 function ui_tacmap_map:update_sources()
-    for _, source in ipairs(self.m_sources) do
+    for _, source in pairs(self.m_sources) do
         source:update()
     end
 end
@@ -98,8 +98,9 @@ end
 function ui_tacmap_map:update_markers()
     local drawn = {}
 
-    for _, source in ipairs(self.m_sources) do
-        for key, marker in pairs(source.m_markers) do
+    for name, source in pairs(self.m_sources) do
+        for marker_key, marker in pairs(source.m_markers) do
+            local key = name .. ":" .. marker_key
             if self:draw_marker(key, marker) then
                 drawn[key] = true
             end

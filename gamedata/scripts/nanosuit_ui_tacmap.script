@@ -7,11 +7,38 @@
 ---                                                                                                                  ---
 ---    Script used to handle the Nanosuit tactical map UI.                                                           ---
 ---                                                                                                                  ---
+---    Other addons add their own markers by wrapping create_sources : call the original, then add a source to the   ---
+---    table it returns, under a name no other source uses. A source derives from                                    ---
+---    nanosuit_tacmap_source.abstract_source and fills m_markers with markers derived from                          ---
+---    nanosuit_tacmap_marker.abstract_marker. Marker keys only need to be unique within their source.               ---
+---                                                                                                                  ---
+---    Layers are drawn from the lowest value of nanosuit_utils.tacmap_layers_enum up. An addon that wants a layer   ---
+---    of its own adds an entry to that table in on_game_start, at a value no other layer uses (e.g. 1.5 to draw     ---
+---    between objects and tasks). It must add to the table, never replace it, since every script holds the same     ---
+---    table.                                                                                                        ---
+---                                                                                                                  ---
 ---==================================================================================================================---
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- Constants, global variables and imported functions
 -- ---------------------------------------------------------------------------------------------------------------------
+
+-- Imports
+tacmap_sources_enum     = nanosuit_utils.tacmap_sources_enum
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Sources
+-- ---------------------------------------------------------------------------------------------------------------------
+
+--- Function used to create the tactical map's sources, each time the tactical map is built.
+--- @param range number the minimap's range, in meters
+--- @return table the sources, by name
+function create_sources(range)
+    return {
+        [tacmap_sources_enum.creatures] = nanosuit_tacmap_source_creatures.tacmap_source_creatures(range),
+        [tacmap_sources_enum.tasks]     = nanosuit_tacmap_source_tasks.tacmap_source_tasks(),
+    }
+end
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- Tactical map UI class
@@ -25,10 +52,7 @@ function ui_tacmap:__init(parent) super()
     self.m_show_minimap = ui_options.get([[video/hud/show_minimap]])
     self.m_range = 85
     self.m_projection = nanosuit_tacmap_projection.tacmap_projection(self.m_range)
-    self.m_sources = {
-        nanosuit_tacmap_source_creatures.tacmap_source_creatures(self.m_range),
-        nanosuit_tacmap_source_tasks.tacmap_source_tasks()
-    }
+    self.m_sources = create_sources(self.m_range)
 
     -- Build UI
     self.m_xml = CScriptXmlInit()
@@ -70,7 +94,7 @@ end
 
 function ui_tacmap:destroy()
     self.m_ui_map:destroy()
-    for _, source in ipairs(self.m_sources) do
+    for _, source in pairs(self.m_sources) do
         source:destroy()
     end
     self.m_parent = nil
