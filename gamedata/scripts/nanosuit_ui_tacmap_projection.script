@@ -55,11 +55,12 @@ end
 
 function tacmap_projection:get_resolution()
     local farthest = 0
+    local player = vector2():set(self.m_player.x * screen_scale_w, self.m_player.y * screen_scale_h)
 
     for _, bound in ipairs(self.m_bounds) do
-        local dx = (bound.x - self.m_player.x) * screen_scale_w
-        local dy = (bound.y - self.m_player.y) * screen_scale_h
-        farthest = math.max(farthest, math.sqrt(dx * dx + dy * dy))
+        local corner = vector2():set(bound.x * screen_scale_w, bound.y * screen_scale_h)
+        local distance = nanosuit_utils.vec2_distance_to(player, corner)
+        farthest = math.max(farthest, distance)
     end
 
     return farthest / self.m_range
@@ -68,7 +69,7 @@ end
 function tacmap_projection:to_camera_space(x, z)
     -- The camera's right stays horizontal at any pitch, unlike its direction which has none when looking straight down
     local cam_right = device().cam_right
-    local length = math.sqrt(cam_right.x * cam_right.x + cam_right.z * cam_right.z)
+    local length = nanosuit_utils.vec_magnitude_xz(cam_right)
     local fx, fz = -cam_right.z / length, cam_right.x / length
 
     return x * fz - z * fx, x * fx + z * fz
