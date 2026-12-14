@@ -53,19 +53,16 @@ function route_planner:find_plan(start, target)
     local visited = {}
     local dist = {}
     local prev = {}
-    local queue = {}
+    local queue = MinHeap(function(a, b) return a.cost < b.cost end)
 
     for k in pairs(self:get_all_maps()) do
         dist[k] = math.huge
     end
     dist[start] = 0
-    table.insert(queue, { level = start, cost = 0 })
+    queue:push({ level = start, cost = 0 })
 
-    while #queue > 0 do
-        table.sort(queue, function(a, b)
-            return a.cost < b.cost
-        end)
-        local current = table.remove(queue, 1)
+    while not queue:empty() do
+        local current = queue:pop()
         local curr_level = current.level
         if not visited[curr_level] then
             visited[curr_level] = true
@@ -93,7 +90,7 @@ function route_planner:find_plan(start, target)
                     if alt < (dist[n_level] or math.huge) then
                         dist[n_level] = alt
                         prev[n_level] = curr_level
-                        table.insert(queue, { level = n_level, cost = alt })
+                        queue:push({ level = n_level, cost = alt })
                     end
                 end
             end

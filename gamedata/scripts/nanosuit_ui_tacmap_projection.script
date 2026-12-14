@@ -102,7 +102,7 @@ function tacmap_projection:get_bounds_intersection(map_pos)
 
         -- Solve player + ray * u = a + edge * t, with t along the edge and u along the ray
         local denom = cross(rx, ry, ex, ey)
-        if math.abs(denom) > 1e-6 then
+        if not fis_zero(denom, 1e-6) then
             local t = cross(ax, ay, rx, ry) / denom
             local u = cross(ax, ay, ex, ey) / denom
             if t >= 0 and t <= 1 and u > 0 and (not nearest or u < nearest) then
