@@ -24,7 +24,7 @@ screen_scale_h          = nanosuit_utils.screen_scale_h
 -- General functions
 -- ---------------------------------------------------------------------------------------------------------------------
 
-local function cross(ax, ay, bx, by)
+function cross(ax, ay, bx, by)
     return ax * by - ay * bx
 end
 
