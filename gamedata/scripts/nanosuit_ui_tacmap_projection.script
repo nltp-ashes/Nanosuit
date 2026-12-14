@@ -66,9 +66,10 @@ function tacmap_projection:get_resolution()
 end
 
 function tacmap_projection:to_camera_space(x, z)
-    local cam_dir = device().cam_dir
-    local length = math.sqrt(cam_dir.x * cam_dir.x + cam_dir.z * cam_dir.z)
-    local fx, fz = cam_dir.x / length, cam_dir.z / length
+    -- The camera's right stays horizontal at any pitch, unlike its direction which has none when looking straight down
+    local cam_right = device().cam_right
+    local length = math.sqrt(cam_right.x * cam_right.x + cam_right.z * cam_right.z)
+    local fx, fz = -cam_right.z / length, cam_right.x / length
 
     return x * fz - z * fx, x * fx + z * fz
 end

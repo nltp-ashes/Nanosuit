@@ -51,14 +51,10 @@ function route_planner:find_plan(start, target)
     end
 
     local visited = {}
-    local dist = {}
+    local dist = { [start] = 0 }
     local prev = {}
     local queue = MinHeap(function(a, b) return a.cost < b.cost end)
 
-    for k in pairs(self:get_all_maps()) do
-        dist[k] = math.huge
-    end
-    dist[start] = 0
     queue:push({ level = start, cost = 0 })
 
     while not queue:empty() do
@@ -124,15 +120,4 @@ end
 function route_planner:get_transition_pos(story_id)
     local se_obj = get_story_se_object(story_id)
     return se_obj and se_obj.position
-end
-
-function route_planner:get_all_maps()
-    local maps = {}
-    for src, transitions in pairs(txr_routes.routes) do
-        maps[src] = true
-        for dst in pairs(transitions) do
-            maps[dst] = true
-        end
-    end
-    return maps
 end
