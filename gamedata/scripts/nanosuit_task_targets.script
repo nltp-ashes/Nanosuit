@@ -19,7 +19,7 @@
 -- ---------------------------------------------------------------------------------------------------------------------
 
 -- Constants
-local NO_PARENT = 65535
+NO_PARENT = 65535
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- Task targets class
@@ -89,24 +89,15 @@ function task_targets:get_object_target(id)
         return nil
     end
 
-    if simulation_objects.is_on_the_same_level(alife():actor(), se_obj) then
+    if nanosuit_utils.is_on_current_level(se_obj.m_game_vertex_id) then
         return se_obj.id
     end
+
     return self:get_level_changer_towards(se_obj)
 end
 
 function task_targets:get_level_changer_towards(se_obj)
-    local tgt_level = alife():level_name(game_graph():vertex(se_obj.m_game_vertex_id):level_id())
-
-    -- Levels added by addons that did not register in txr_routes have no route to plan through
-    local src_map = txr_routes.sec_to_map[level.name()]
-    local tgt_map = txr_routes.sec_to_map[tgt_level]
-    if not src_map or not tgt_map then
-        return nil
-    end
-
-    local plan = self.m_route_planner:get_plan(src_map, tgt_map)
-    local story_id = plan and self.m_route_planner:get_level_changer(plan[1], plan[2])
-    local lc_se = story_id and get_story_se_object(story_id)
-    return lc_se and lc_se.id
+    local src_level = level.name()
+    local tgt_level = nanosuit_utils.get_level_name(se_obj.m_game_vertex_id)
+    return self.m_route_planner:get_level_changer(src_level, db.actor:position(), tgt_level, se_obj.position)
 end

@@ -53,7 +53,7 @@ function abstract_marker:locate()
             return obj:position(), obj:direction()
         end
         local se_obj = alife_object(self.m_id)
-        if se_obj and simulation_objects.is_on_the_same_level(alife():actor(), se_obj) then
+        if se_obj and nanosuit_utils.is_on_current_level(se_obj.m_game_vertex_id) then
             return se_obj.position, nil
         end
         return nil, nil

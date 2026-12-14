@@ -5,16 +5,14 @@
 ---    Date : 14/12/2026                                                                                             ---
 ---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
 ---                                                                                                                  ---
----    Script used to plan the shortest route between two maps, through the level changers registered in txr_routes. ---
+---    Script used to find the level changer starting the shortest route to a position on another level.             ---
 ---                                                                                                                  ---
----    Routes only go through level changers the player has unlocked. Plans are cached, missing routes included      ---
----    (kept as false), until the player unlocks another level changer.                                              ---
+---    A route is a chain of the level changers registered in txr_routes. Taking one teleports the player to its     ---
+---    landing point, so a route's length only adds up the walks on each level, between landing points and the next  ---
+---    level changers. Routes only go through level changers the player has unlocked, and their lengths are cached   ---
+---    until the player unlocks another one.                                                                         ---
 ---                                                                                                                  ---
 ---==================================================================================================================---
-
--- ---------------------------------------------------------------------------------------------------------------------
--- Constants, global variables and imported functions
--- ---------------------------------------------------------------------------------------------------------------------
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- Route planner class
@@ -24,144 +22,109 @@ class "route_planner"
 
 function route_planner:__init()
     -- Variables
-    self.m_plans = {}
-    self.m_unlocked_count = nil
+    self.m_transitions = self:create_transitions()
+    self.m_departures = {}
+    self.m_arrivals = {}
+    self.m_costs = {}
+
+    self:refresh_unlocked()
 end
 
 function route_planner:__finalize()
 end
 
-function route_planner:get_plan(src_map, tgt_map)
-    local unlocked_count = self:count_unlocked()
-    if unlocked_count ~= self.m_unlocked_count then
-        self.m_unlocked_count = unlocked_count
-        empty_table(self.m_plans)
+function route_planner:create_transitions()
+    local transitions = {}
+    for _, routes in pairs(txr_routes.routes) do
+        for _, story_ids in pairs(routes) do
+            for _, story_id in ipairs(story_ids) do
+                table.insert(transitions, self:create_transition(story_id))
+            end
+        end
     end
-
-    local plans_from_src = self.m_plans[src_map]
-    if not plans_from_src then
-        plans_from_src = {}
-        self.m_plans[src_map] = plans_from_src
-    end
-
-    local plan = plans_from_src[tgt_map]
-    if plan == nil then
-        plan = self:find_plan(src_map, tgt_map) or false
-        plans_from_src[tgt_map] = plan
-    end
-
-    return plan or nil
+    return transitions
 end
 
-function route_planner:find_plan(start, target)
-    if start == target then
-        return { start }
+function route_planner:create_transition(story_id)
+    local se_sr = get_story_se_object(story_id)
+    local landing_level, landing = nanosuit_utils.get_route_landing(story_id)
+    return {
+        story_id = story_id,
+        id = se_sr.id,
+        level = nanosuit_utils.get_level_name(se_sr.m_game_vertex_id),
+        position = vector():set(se_sr.position),
+        landing_level = landing_level,
+        landing = landing
+    }
+end
+
+function route_planner:refresh_unlocked()
+    empty_table(self.m_departures)
+    empty_table(self.m_arrivals)
+    empty_table(self.m_costs)
+
+    for _, transition in ipairs(self.m_transitions) do
+        if nanosuit_utils.is_route_unlocked(transition.story_id) then
+            self.m_departures[transition.level] = self.m_departures[transition.level] or {}
+            table.insert(self.m_departures[transition.level], transition)
+            self.m_arrivals[transition.landing_level] = self.m_arrivals[transition.landing_level] or {}
+            table.insert(self.m_arrivals[transition.landing_level], transition)
+        end
+    end
+end
+
+function route_planner:get_level_changer(src_level, src_pos, tgt_level, tgt_pos)
+    local costs = self:get_costs(tgt_level)
+
+    local best, best_length = nil, math.huge
+    for _, departure in ipairs(self.m_departures[src_level] or {}) do
+        for arrival, cost in pairs(costs[departure] or {}) do
+            local length = src_pos:distance_to(departure.position) + cost + arrival.landing:distance_to(tgt_pos)
+            if length < best_length then
+                best, best_length = departure, length
+            end
+        end
+    end
+    return best and best.id
+end
+
+function route_planner:get_costs(tgt_level)
+    local costs = self.m_costs[tgt_level]
+    if costs then
+        return costs
     end
 
+    costs = {}
+    for _, arrival in ipairs(self.m_arrivals[tgt_level] or {}) do
+        for transition, cost in pairs(self:find_costs_to(arrival)) do
+            costs[transition] = costs[transition] or {}
+            costs[transition][arrival] = cost
+        end
+    end
+    self.m_costs[tgt_level] = costs
+    return costs
+end
+
+function route_planner:find_costs_to(arrival)
+    local costs = { [arrival] = 0 }
     local visited = {}
-    local dist = { [start] = 0 }
-    local prev = {}
     local queue = MinHeap(function(a, b) return a.cost < b.cost end)
 
-    queue:push({ level = start, cost = 0 })
-
+    -- Walks the routes backwards : a transition is reached from those landing on its level
+    queue:push({ transition = arrival, cost = 0 })
     while not queue:empty() do
         local current = queue:pop()
-        local curr_level = current.level
-        if not visited[curr_level] then
-            visited[curr_level] = true
-            if curr_level == target then
-                break
-            end
-
-            local curr_pos = nil
-            if curr_level ~= start then
-                local incoming = self:get_level_changer(prev[curr_level], curr_level)
-                if incoming then
-                    curr_pos = self:get_transition_pos(incoming)
-                end
-            end
-
-            for _, neighbor in ipairs(self:get_neighbors(curr_level)) do
-                local n_level = neighbor.level
-                if not visited[n_level] then
-                    local n_pos = self:get_transition_pos(neighbor.story_id)
-                    local step_dist = 1
-                    if curr_pos and n_pos then
-                        step_dist = curr_pos:distance_to(n_pos)
-                    end
-                    local alt = dist[curr_level] + step_dist
-                    if alt < (dist[n_level] or math.huge) then
-                        dist[n_level] = alt
-                        prev[n_level] = curr_level
-                        queue:push({ level = n_level, cost = alt })
-                    end
+        if not visited[current.transition] then
+            visited[current.transition] = true
+            for _, previous in ipairs(self.m_arrivals[current.transition.level] or {}) do
+                local cost = current.cost + previous.landing:distance_to(current.transition.position)
+                if cost < (costs[previous] or math.huge) then
+                    costs[previous] = cost
+                    queue:push({ transition = previous, cost = cost })
                 end
             end
         end
     end
 
-    if not prev[target] then
-        return nil
-    end
-
-    local path = {}
-    local u = target
-    while u do
-        table.insert(path, 1, u)
-        u = prev[u]
-    end
-    return path
-end
-
-function route_planner:get_neighbors(map)
-    local neighbors = {}
-    local transitions = txr_routes.routes[map]
-    if transitions then
-        for neighbor in pairs(transitions) do
-            local story_id = self:get_level_changer(map, neighbor)
-            if story_id then
-                table.insert(neighbors, { level = neighbor, story_id = story_id })
-            end
-        end
-    end
-    return neighbors
-end
-
-function route_planner:get_level_changer(src_map, tgt_map)
-    local story_ids = txr_routes.routes[src_map] and txr_routes.routes[src_map][tgt_map]
-    for _, story_id in ipairs(story_ids or {}) do
-        if self:is_unlocked(story_id) then
-            return story_id
-        end
-    end
-    return nil
-end
-
-function route_planner:is_unlocked(story_id)
-    if alife_storage_manager.get_state().opened_routes then
-        return true
-    end
-    -- Same check as ui_sr_teleport. scan_route also records the routes a faction starts with as unlocked
-    return mlr_utils.load_var("routes_" .. story_id) or txr_routes.scan_route(story_id)
-end
-
--- Only reads the saved flags : scan_route saves one for each starting route it finds while planning
-function route_planner:count_unlocked()
-    local count = 0
-    for _, transitions in pairs(txr_routes.routes) do
-        for _, story_ids in pairs(transitions) do
-            for _, story_id in ipairs(story_ids) do
-                if mlr_utils.load_var("routes_" .. story_id) then
-                    count = count + 1
-                end
-            end
-        end
-    end
-    return count
-end
-
-function route_planner:get_transition_pos(story_id)
-    local se_obj = get_story_se_object(story_id)
-    return se_obj and se_obj.position
+    return costs
 end

@@ -2,7 +2,7 @@
 ---                                                                                                                  ---
 ---    Original Author(s) : NLTP_ASHES                                                                               ---
 ---    Edited : N/A                                                                                                  ---
----    Date : 13/12/2026                                                                                             ---
+---    Date : 14/12/2026                                                                                             ---
 ---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
 ---                                                                                                                  ---
 ---    Script used to define various common functions defined in the scripts of the Nanosuit addon.                  ---
@@ -15,12 +15,14 @@
 
 -- Configs
 ini_locations           = ini_file_ex([[named_locations.ltx]])
+ini_sr_teleport         = ini_file_ex([[sr_teleport_sections.ltx]])
 
 -- Constants
 screen_scale_w          = device().width / 1024
 screen_scale_h          = device().height / 768
 contrast_ramp_start     = 0.12
 contrast_ramp_end       = 0.25
+level_changer_radius    = 50
 
 -- Enums
 actor_slots_enum        = { none = 0, knife = 1, pistol = 2, rifle = 3, grenade = 4, binoculars = 5, bolt = 6, outfit = 7, pda = 8, detector = 9, torch = 10, artefact = 11, helmet = 12, backpack = 13, animation = 14 }
@@ -45,6 +47,9 @@ log_levels_prefix_enum  = { [log_levels_enum.debug] = "+", [log_levels_enum.info
 tacmap_layers_enum      = { object = 1, task = 2 }
 tacmap_sources_enum     = { creatures = "creatures", tasks = "tasks" }
 
+-- Globals
+level_changers          = {}
+
 -- Whitelists
 machine_guns_whitelist = {
     ["bar_zastava_minigun"] = true,
@@ -54,6 +59,13 @@ machine_guns_whitelist = {
     ["mar_smart_terrain_10_5_minigun"] = true,
     ["z1_pkm_cover"] = true,
     ["z3_pkm_cover"] = true,
+}
+renderers = {
+    ["renderer_r4"] = renderers_enum.dx11,
+    ["renderer_r3"] = renderers_enum.dx10,
+    ["renderer_r2a"] = renderers_enum.dx9,
+    ["renderer_r2.5"] = renderers_enum.dx9,
+    ["renderer_r1"] = renderers_enum.dx8,
 }
 
 -- ---------------------------------------------------------------------------------------------------------------------
@@ -285,20 +297,100 @@ function destroy_table(tbl)
 end
 
 -- ---------------------------------------------------------------------------------------------------------------------
+-- Game graph functions
+-- ---------------------------------------------------------------------------------------------------------------------
+
+--- Function used to get the name of the level a game vertex is on.
+--- @param gvid number
+--- @return string
+function get_level_name(gvid)
+    return alife():level_name(game_graph():vertex(gvid):level_id())
+end
+
+--- Function used to know if a game vertex is on the level the player is on.
+--- @param gvid number
+--- @return boolean
+function is_on_current_level(gvid)
+    return game_graph():vertex(gvid):level_id() == alife():level_id()
+end
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Level changer functions
+-- ---------------------------------------------------------------------------------------------------------------------
+
+function server_entity_on_register(se_obj)
+    if isLc(se_obj) then
+        level_changers[se_obj.id] = se_obj
+    end
+end
+
+function server_entity_on_unregister(se_obj)
+    if isLc(se_obj) then
+        level_changers[se_obj.id] = nil
+    end
+end
+
+--- Function used to know if the player has unlocked a txr_routes route, the same way as ui_sr_teleport.
+--- scan_route also records the routes a faction starts with as unlocked.
+--- @param story_id string
+--- @return boolean
+function is_route_unlocked(story_id)
+    if alife_storage_manager.get_state().opened_routes then
+        return true
+    end
+    return mlr_utils.load_var("routes_" .. story_id) or txr_routes.scan_route(story_id)
+end
+
+--- Function used to get where taking a txr_routes route lands the player.
+--- The route's restrictor drops the player on a level changer, whose destination is the landing point. A route with no
+--- level changer near its drop point is a teleport on its own level, landing on the drop point.
+--- @param story_id string
+--- @return string, vector
+function get_route_landing(story_id)
+    local se_sr = get_story_se_object(story_id)
+    local level_name = get_level_name(se_sr.m_game_vertex_id)
+    local drop = get_route_drop(story_id)
+    local lc = get_nearest_level_changer(level_name, drop)
+    if not lc then
+        return level_name, drop
+    end
+    return get_level_name(lc.dest_game_vertex_id), vector():set(lc.dest_position)
+end
+
+--- Function used to get where the restrictor of a txr_routes route drops the player, the same way as ui_sr_teleport.
+--- @param story_id string
+--- @return vector
+function get_route_drop(story_id)
+    local pos = ini_sr_teleport:r_string_ex(story_id, "position")
+    if pos then
+        local p = str_explode(pos, ",")
+        return vector():set(tonumber(p[1]), tonumber(p[2]), tonumber(p[3]))
+    end
+    return patrol(ini_sr_teleport:r_string_ex(story_id, "path")):point(0)
+end
+
+--- Function used to get the level changer nearest to a position on a level, within level_changer_radius.
+--- @param level_name string
+--- @param pos vector
+--- @return cse_alife_level_changer|nil
+function get_nearest_level_changer(level_name, pos)
+    local nearest, nearest_dist = nil, level_changer_radius
+    for _, lc in pairs(level_changers) do
+        local dist = lc.position:distance_to(pos)
+        if dist < nearest_dist and get_level_name(lc.m_game_vertex_id) == level_name then
+            nearest, nearest_dist = lc, dist
+        end
+    end
+    return nearest
+end
+
+-- ---------------------------------------------------------------------------------------------------------------------
 -- Renderer functions
 -- ---------------------------------------------------------------------------------------------------------------------
 
 --- Function used to get the current renderer used by the game.
 --- @return renderers_enum
 function get_renderer()
-    local renderers = {
-        ["renderer_r4"] = renderers_enum.dx11,
-        ["renderer_r3"] = renderers_enum.dx10,
-        ["renderer_r2a"] = renderers_enum.dx9,
-        ["renderer_r2.5"] = renderers_enum.dx9,
-        ["renderer_r1"] = renderers_enum.dx8,
-    }
-
     return renderers[get_console_cmd(0, "renderer")]
 end
 
@@ -472,4 +564,13 @@ function is_true_car(obj)
         return false
     end
     return IsCar(obj) and not is_machine_gun(obj)
+end
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Callbacks registration
+-- ---------------------------------------------------------------------------------------------------------------------
+
+function on_game_start()
+    RegisterScriptCallback("server_entity_on_register", server_entity_on_register)
+    RegisterScriptCallback("server_entity_on_unregister", server_entity_on_unregister)
 end

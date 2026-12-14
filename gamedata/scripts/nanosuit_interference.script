@@ -2,7 +2,7 @@
 ---                                                                                                                  ---
 ---    Original Author(s) : NLTP_ASHES                                                                               ---
 ---    Edited : N/A                                                                                                  ---
----    Date : 12/09/2026                                                                                             ---
+---    Date : 14/12/2026                                                                                             ---
 ---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
 ---                                                                                                                  ---
 ---    Script used to handle the mysterious interferences with the Nanosuit...                                       ---
@@ -97,7 +97,7 @@ end
 
 function interference:get_location_if_same_level(location_name)
     local location = nanosuit_utils.get_named_location(location_name)
-    if simulation_objects.is_on_the_same_level(alife():actor(), { m_game_vertex_id = location.gvid }) then
+    if nanosuit_utils.is_on_current_level(location.gvid) then
         return location
     end
     return nil
