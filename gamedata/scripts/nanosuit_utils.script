@@ -48,7 +48,7 @@ tacmap_layers_enum      = { object = 1, task = 2 }
 tacmap_sources_enum     = { creatures = "creatures", tasks = "tasks" }
 
 -- Globals
-level_changers          = {}
+level_changers_by_level = {}
 
 -- Whitelists
 machine_guns_whitelist = {
@@ -320,13 +320,15 @@ end
 
 function server_entity_on_register(se_obj)
     if isLc(se_obj) then
-        level_changers[se_obj.id] = se_obj
+        local level_name = get_level_name(se_obj.m_game_vertex_id)
+        level_changers_by_level[level_name] = level_changers_by_level[level_name] or {}
+        level_changers_by_level[level_name][se_obj.id] = se_obj
     end
 end
 
 function server_entity_on_unregister(se_obj)
     if isLc(se_obj) then
-        level_changers[se_obj.id] = nil
+        level_changers_by_level[get_level_name(se_obj.m_game_vertex_id)][se_obj.id] = nil
     end
 end
 
@@ -375,9 +377,9 @@ end
 --- @return cse_alife_level_changer|nil
 function get_nearest_level_changer(level_name, pos)
     local nearest, nearest_dist = nil, level_changer_radius
-    for _, lc in pairs(level_changers) do
+    for _, lc in pairs(level_changers_by_level[level_name] or {}) do
         local dist = lc.position:distance_to(pos)
-        if dist < nearest_dist and get_level_name(lc.m_game_vertex_id) == level_name then
+        if dist < nearest_dist then
             nearest, nearest_dist = lc, dist
         end
     end
