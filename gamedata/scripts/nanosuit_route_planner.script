@@ -7,7 +7,8 @@
 ---                                                                                                                  ---
 ---    Script used to plan the shortest route between two maps, through the level changers registered in txr_routes. ---
 ---                                                                                                                  ---
----    Plans are cached for the planner's lifetime, missing routes included (kept as false).                         ---
+---    Routes only go through level changers the player has unlocked. Plans are cached, missing routes included      ---
+---    (kept as false), until the player unlocks another level changer.                                              ---
 ---                                                                                                                  ---
 ---==================================================================================================================---
 
@@ -24,12 +25,19 @@ class "route_planner"
 function route_planner:__init()
     -- Variables
     self.m_plans = {}
+    self.m_unlocked_count = nil
 end
 
 function route_planner:__finalize()
 end
 
 function route_planner:get_plan(src_map, tgt_map)
+    local unlocked_count = self:count_unlocked()
+    if unlocked_count ~= self.m_unlocked_count then
+        self.m_unlocked_count = unlocked_count
+        empty_table(self.m_plans)
+    end
+
     local plans_from_src = self.m_plans[src_map]
     if not plans_from_src then
         plans_from_src = {}
@@ -68,9 +76,9 @@ function route_planner:find_plan(start, target)
 
             local curr_pos = nil
             if curr_level ~= start then
-                local incoming = txr_routes.routes[prev[curr_level]] and txr_routes.routes[prev[curr_level]][curr_level]
+                local incoming = self:get_level_changer(prev[curr_level], curr_level)
                 if incoming then
-                    curr_pos = self:get_transition_pos(incoming[1])
+                    curr_pos = self:get_transition_pos(incoming)
                 end
             end
 
@@ -110,11 +118,47 @@ function route_planner:get_neighbors(map)
     local neighbors = {}
     local transitions = txr_routes.routes[map]
     if transitions then
-        for neighbor, story_ids in pairs(transitions) do
-            table.insert(neighbors, { level = neighbor, story_id = story_ids[1] })
+        for neighbor in pairs(transitions) do
+            local story_id = self:get_level_changer(map, neighbor)
+            if story_id then
+                table.insert(neighbors, { level = neighbor, story_id = story_id })
+            end
         end
     end
     return neighbors
+end
+
+function route_planner:get_level_changer(src_map, tgt_map)
+    local story_ids = txr_routes.routes[src_map] and txr_routes.routes[src_map][tgt_map]
+    for _, story_id in ipairs(story_ids or {}) do
+        if self:is_unlocked(story_id) then
+            return story_id
+        end
+    end
+    return nil
+end
+
+function route_planner:is_unlocked(story_id)
+    if alife_storage_manager.get_state().opened_routes then
+        return true
+    end
+    -- Same check as ui_sr_teleport. scan_route also records the routes a faction starts with as unlocked
+    return mlr_utils.load_var("routes_" .. story_id) or txr_routes.scan_route(story_id)
+end
+
+-- Only reads the saved flags : scan_route saves one for each starting route it finds while planning
+function route_planner:count_unlocked()
+    local count = 0
+    for _, transitions in pairs(txr_routes.routes) do
+        for _, story_ids in pairs(transitions) do
+            for _, story_id in ipairs(story_ids) do
+                if mlr_utils.load_var("routes_" .. story_id) then
+                    count = count + 1
+                end
+            end
+        end
+    end
+    return count
 end
 
 function route_planner:get_transition_pos(story_id)

@@ -106,7 +106,7 @@ function task_targets:get_level_changer_towards(se_obj)
     end
 
     local plan = self.m_route_planner:get_plan(src_map, tgt_map)
-    local lcs = plan and txr_routes.get_route(plan[1], plan[2])
-    local lc_se = lcs and get_story_se_object(lcs[1])
+    local story_id = plan and self.m_route_planner:get_level_changer(plan[1], plan[2])
+    local lc_se = story_id and get_story_se_object(story_id)
     return lc_se and lc_se.id
 end
