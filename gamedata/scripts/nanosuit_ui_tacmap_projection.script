@@ -129,8 +129,12 @@ function tacmap_projection:is_within_bounds(map_pos)
         local vi = self.m_bounds[i]
         local vj = self.m_bounds[j]
 
-        if ((vi.y > map_pos.y) ~= (vj.y > map_pos.y)) and (map_pos.x < (vj.x - vi.x) * (map_pos.y - vi.y) / (vj.y - vi.y) + vi.x) then
-            inside = not inside
+        -- Counts the polygon edges crossed by a ray going right from the point
+        if (vi.y > map_pos.y) ~= (vj.y > map_pos.y) then
+            local edge_x = vi.x + (vj.x - vi.x) * (map_pos.y - vi.y) / (vj.y - vi.y)
+            if map_pos.x < edge_x then
+                inside = not inside
+            end
         end
 
         j = i
