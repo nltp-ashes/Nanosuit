@@ -2,15 +2,15 @@
 ---                                                                                                                  ---
 ---    Original Author(s) : NLTP_ASHES                                                                               ---
 ---    Edited : N/A                                                                                                  ---
----    Date : 14/12/2026                                                                                             ---
+---    Date : 18/12/2026                                                                                             ---
 ---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
 ---                                                                                                                  ---
 ---    Script used to find the level changer starting the shortest route to a position on another level.             ---
 ---                                                                                                                  ---
----    A route is a chain of the level changers registered in txr_routes. Taking one teleports the player to its     ---
----    landing point, so a route's length only adds up the walks on each level, between landing points and the next  ---
----    level changers. Routes only go through level changers the player has unlocked, and their lengths are cached   ---
----    until the player unlocks another one.                                                                         ---
+---    A route is a chain of the level changers registered in txr_routes. A route's length adds up the walks on each ---
+---    level, between landing points and the next level changers, and the distance each level changer jumps over in  ---
+---    vanilla's global coordinates. Routes only go through level changers the player has unlocked, and their        ---
+---    lengths are cached until the player unlocks another one.                                                      ---
 ---                                                                                                                  ---
 ---==================================================================================================================---
 
@@ -47,15 +47,27 @@ end
 
 function route_planner:create_transition(story_id)
     local se_sr = get_story_se_object(story_id)
-    local landing_level, landing = nanosuit_utils.get_route_landing(story_id)
+    local landing_gvid, landing = nanosuit_utils.get_route_landing(story_id)
     return {
         story_id = story_id,
         id = se_sr.id,
         level = nanosuit_utils.get_level_name(se_sr.m_game_vertex_id),
         position = vector():set(se_sr.position),
-        landing_level = landing_level,
-        landing = landing
+        landing_level = nanosuit_utils.get_level_name(landing_gvid),
+        landing = landing,
+        jump = self:get_jump(se_sr.position, se_sr.m_game_vertex_id, landing, landing_gvid)
     }
+end
+
+function route_planner:get_jump(src_pos, src_gvid, tgt_pos, tgt_gvid)
+    local src = nanosuit_utils.get_global_position(src_pos, src_gvid)
+    local tgt = nanosuit_utils.get_global_position(tgt_pos, tgt_gvid)
+    if not (src and tgt) then
+        return 0
+    end
+
+    -- Ignores height, since vanilla places undergrounds below the surface by hand
+    return src:distance_to_xz(tgt)
 end
 
 function route_planner:refresh_unlocked()
@@ -106,18 +118,18 @@ function route_planner:get_costs(tgt_level)
 end
 
 function route_planner:find_costs_to(arrival)
-    local costs = { [arrival] = 0 }
+    local costs = { [arrival] = arrival.jump }
     local visited = {}
     local queue = MinHeap(function(a, b) return a.cost < b.cost end)
 
     -- Walks the routes backwards : a transition is reached from those landing on its level
-    queue:push({ transition = arrival, cost = 0 })
+    queue:push({ transition = arrival, cost = arrival.jump })
     while not queue:empty() do
         local current = queue:pop()
         if not visited[current.transition] then
             visited[current.transition] = true
             for _, previous in ipairs(self.m_arrivals[current.transition.level] or {}) do
-                local cost = current.cost + previous.landing:distance_to(current.transition.position)
+                local cost = current.cost + previous.jump + previous.landing:distance_to(current.transition.position)
                 if cost < (costs[previous] or math.huge) then
                     costs[previous] = cost
                     queue:push({ transition = previous, cost = cost })

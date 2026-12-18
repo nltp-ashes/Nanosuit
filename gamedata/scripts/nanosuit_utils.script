@@ -2,7 +2,7 @@
 ---                                                                                                                  ---
 ---    Original Author(s) : NLTP_ASHES                                                                               ---
 ---    Edited : N/A                                                                                                  ---
----    Date : 14/12/2026                                                                                             ---
+---    Date : 18/12/2026                                                                                             ---
 ---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
 ---                                                                                                                  ---
 ---    Script used to define various common functions defined in the scripts of the Nanosuit addon.                  ---
@@ -314,6 +314,18 @@ function is_on_current_level(gvid)
     return game_graph():vertex(gvid):level_id() == alife():level_id()
 end
 
+--- Function used to get a position in the global coordinates vanilla gives every level (global_position.script).
+--- @param pos vector
+--- @param gvid number
+--- @return vector|nil nil when the level has no global coordinates, like a level added by another addon
+function get_global_position(pos, gvid)
+    local level_id = game_graph():vertex(gvid):level_id()
+    if not global_position.level_offsets[level_id] then
+        return nil
+    end
+    return global_position.from(pos, level_id)
+end
+
 -- ---------------------------------------------------------------------------------------------------------------------
 -- Level changer functions
 -- ---------------------------------------------------------------------------------------------------------------------
@@ -343,20 +355,20 @@ function is_route_unlocked(story_id)
     return mlr_utils.load_var("routes_" .. story_id) or txr_routes.scan_route(story_id)
 end
 
---- Function used to get where taking a txr_routes route lands the player.
+--- Function used to get where taking a txr_routes route lands the player, as a game vertex and a position.
 --- The route's restrictor drops the player on a level changer, whose destination is the landing point. A route with no
 --- level changer near its drop point is a teleport on its own level, landing on the drop point.
 --- @param story_id string
---- @return string, vector
+--- @return number, vector
 function get_route_landing(story_id)
     local se_sr = get_story_se_object(story_id)
     local level_name = get_level_name(se_sr.m_game_vertex_id)
     local drop = get_route_drop(story_id)
     local lc = get_nearest_level_changer(level_name, drop)
     if not lc then
-        return level_name, drop
+        return se_sr.m_game_vertex_id, drop
     end
-    return get_level_name(lc.dest_game_vertex_id), vector():set(lc.dest_position)
+    return lc.dest_game_vertex_id, vector():set(lc.dest_position)
 end
 
 --- Function used to get where the restrictor of a txr_routes route drops the player, the same way as ui_sr_teleport.
