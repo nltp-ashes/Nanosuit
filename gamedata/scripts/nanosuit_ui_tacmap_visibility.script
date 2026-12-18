@@ -1,0 +1,65 @@
+---==================================================================================================================---
+---                                                                                                                  ---
+---    Original Author(s) : NLTP_ASHES                                                                               ---
+---    Edited : N/A                                                                                                  ---
+---    Date : 14/12/2026                                                                                             ---
+---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
+---                                                                                                                  ---
+---    Script used to handle the Nanosuit tactical map's visibility bar.                                             ---
+---                                                                                                                  ---
+---==================================================================================================================---
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Constants, global variables and imported functions
+-- ---------------------------------------------------------------------------------------------------------------------
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Tactical map visibility bar UI class
+-- ---------------------------------------------------------------------------------------------------------------------
+
+class "ui_tacmap_visibility" (CUIScriptWnd)
+
+function ui_tacmap_visibility:__init(parent) super()
+    -- Variables
+    self.m_parent = parent
+
+    -- Build UI
+    self.m_ui_background = self.m_parent.m_xml:InitStatic("visibility_bar_background", self)
+    self.m_ui_background:SetTextureColor(self.m_parent.m_parent.m_theme.tacmap.visibility_bg)
+    nanosuit_utils.scale_ui_element(self.m_ui_background, true, true, "left")
+
+    self.m_ui_bar = self.m_parent.m_xml:InitProgressBar("visibility_bar", self)
+    nanosuit_utils.scale_ui_element(self.m_ui_bar, true, true, "left")
+    nanosuit_utils.scale_ui_element(self.m_ui_bar:GetProgressStatic(), false, true, "left", self.m_ui_bar:GetWidth())
+end
+
+function ui_tacmap_visibility:__finalize()
+end
+
+function ui_tacmap_visibility:destroy()
+    self.m_parent = nil
+end
+
+function ui_tacmap_visibility:Update()
+    CUIScriptWnd.Update(self)
+
+    if not self.m_parent:is_enabled() then
+        self.m_ui_bar:SetProgressPos(0)
+        return
+    end
+
+    local theme = self.m_parent.m_parent.m_theme
+    local vis = db.actor:get_actor_visibility()
+
+    if vis < 0.25 then
+        self.m_ui_bar:SetColor(theme.tacmap.visibility_very_low)
+    elseif vis < 0.5 then
+        self.m_ui_bar:SetColor(theme.tacmap.visibility_low)
+    elseif vis < 0.75 then
+        self.m_ui_bar:SetColor(theme.tacmap.visibility_high)
+    else
+        self.m_ui_bar:SetColor(theme.tacmap.visibility_very_high)
+    end
+
+    self.m_ui_bar:SetProgressPos(vis * 100)
+end

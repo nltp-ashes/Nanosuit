@@ -1,0 +1,103 @@
+---==================================================================================================================---
+---                                                                                                                  ---
+---    Original Author(s) : NLTP_ASHES                                                                               ---
+---    Edited : N/A                                                                                                  ---
+---    Date : 14/12/2026                                                                                             ---
+---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
+---                                                                                                                  ---
+---    Script used to find where the player's active tasks point to on the current level.                            ---
+---                                                                                                                  ---
+---    Targets are server objects, so they show online or offline. A target points to :                              ---
+---    - its outermost holder, when it is in an inventory                                                            ---
+---    - the level changer starting the shortest route to it, when it is on another level                            ---
+---    - nowhere, when the player holds it                                                                           ---
+---                                                                                                                  ---
+---==================================================================================================================---
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Constants, global variables and imported functions
+-- ---------------------------------------------------------------------------------------------------------------------
+
+-- Constants
+NO_PARENT = 65535
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Task targets class
+-- ---------------------------------------------------------------------------------------------------------------------
+
+class "task_targets"
+
+function task_targets:__init()
+    -- Variables
+    self.m_route_planner = nanosuit_route_planner.route_planner()
+end
+
+function task_targets:__finalize()
+end
+
+function task_targets:get_all()
+    local targets = {}
+
+    -- Real game tasks
+    local tm = task_manager.get_task_manager()
+    for tsk_id, tsk in pairs(tm.task_info) do
+        local id = self:get_task_target(tsk_id, tsk)
+        if id then
+            targets[id] = targets[id] or tsk.storyline or false
+        end
+    end
+
+    -- Guide task
+    local guide = tasks_guide.curr_guid
+    local id = guide and guide.id_smart and self:get_object_target(guide.id_smart)
+    if id then
+        targets[id] = targets[id] or false
+    end
+
+    return targets
+end
+
+function task_targets:get_task_target(tsk_id, tsk)
+    -- Tasks in task_manager.task_info can be completed but not yet removed
+    if db.actor:get_task(tsk_id, true) == nil then
+        return nil
+    end
+    return tsk.current_target and self:get_object_target(tsk.current_target)
+end
+
+function task_targets:get_object_target(id)
+    -- The object can be gone already, since task_manager updates slowly
+    local se_obj = alife_object(id)
+    if not se_obj then
+        return nil
+    end
+
+    -- Point to the outermost holder of an item
+    while se_obj.parent_id ~= NO_PARENT do
+        local se_parent = alife_object(se_obj.parent_id)
+        if not se_parent then
+            break
+        end
+        se_obj = se_parent
+    end
+    if se_obj.id == AC_ID then
+        return nil
+    end
+
+    -- Some server objects have an invalid game vertex, which points to no level
+    if not game_graph():valid_vertex_id(se_obj.m_game_vertex_id) then
+        return nil
+    end
+
+    if nanosuit_utils.is_on_current_level(se_obj.m_game_vertex_id) then
+        return se_obj.id
+    end
+
+    return self:get_level_changer_towards(se_obj)
+end
+
+function task_targets:get_level_changer_towards(se_obj)
+    local src_level = level.name()
+    local tgt_level = nanosuit_utils.get_level_name(se_obj.m_game_vertex_id)
+    return self.m_route_planner:get_level_changer(src_level, db.actor:position(), tgt_level, se_obj.position)
+end

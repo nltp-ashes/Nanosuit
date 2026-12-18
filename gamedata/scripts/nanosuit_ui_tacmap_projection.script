@@ -1,0 +1,144 @@
+---==================================================================================================================---
+---                                                                                                                  ---
+---    Original Author(s) : NLTP_ASHES                                                                               ---
+---    Edited : N/A                                                                                                  ---
+---    Date : 14/12/2026                                                                                             ---
+---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
+---                                                                                                                  ---
+---    Script used to project world positions and directions onto the Nanosuit tactical map.                         ---
+---                                                                                                                  ---
+---    - The range is the distance shown at the map shape's corner farthest from the player.                         ---
+---    - Every point it takes or returns is in absolute UI coordinates.                                              ---
+---                                                                                                                  ---
+---==================================================================================================================---
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Constants, global variables and imported functions
+-- ---------------------------------------------------------------------------------------------------------------------
+
+-- Imports
+screen_scale_w          = nanosuit_utils.screen_scale_w
+screen_scale_h          = nanosuit_utils.screen_scale_h
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- General functions
+-- ---------------------------------------------------------------------------------------------------------------------
+
+function cross(ax, ay, bx, by)
+    return ax * by - ay * bx
+end
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Tactical map projection class
+-- ---------------------------------------------------------------------------------------------------------------------
+
+class "tacmap_projection"
+
+function tacmap_projection:__init(range)
+    -- Variables
+    self.m_range = range
+    self.m_player = nanosuit_utils.scale_ui_position(vector2():set(157.3333, 651))
+    self.m_bounds = {
+        [1] = nanosuit_utils.scale_ui_position(vector2():set(256.0000, 584)),
+        [2] = nanosuit_utils.scale_ui_position(vector2():set(66.6667, 595)),
+        [3] = nanosuit_utils.scale_ui_position(vector2():set(66.6667, 685)),
+        [4] = nanosuit_utils.scale_ui_position(vector2():set(86.6667, 697)),
+        [5] = nanosuit_utils.scale_ui_position(vector2():set(86.6667, 725)),
+        [6] = nanosuit_utils.scale_ui_position(vector2():set(234.6667, 719)),
+        [7] = nanosuit_utils.scale_ui_position(vector2():set(256.0000, 700)),
+    }
+    self.m_resolution = self:get_resolution()
+end
+
+function tacmap_projection:__finalize()
+end
+
+function tacmap_projection:get_resolution()
+    local farthest = 0
+    local player = vector2():set(self.m_player.x * screen_scale_w, self.m_player.y * screen_scale_h)
+
+    for _, bound in ipairs(self.m_bounds) do
+        local corner = vector2():set(bound.x * screen_scale_w, bound.y * screen_scale_h)
+        local distance = nanosuit_utils.vec2_distance_to(player, corner)
+        farthest = math.max(farthest, distance)
+    end
+
+    return farthest / self.m_range
+end
+
+function tacmap_projection:to_camera_space(x, z)
+    -- The camera's right stays horizontal at any pitch, unlike its direction which has none when looking straight down
+    local cam_right = device().cam_right
+    local length = nanosuit_utils.vec_magnitude_xz(cam_right)
+    local fx, fz = -cam_right.z / length, cam_right.x / length
+
+    return x * fz - z * fx, x * fx + z * fz
+end
+
+function tacmap_projection:pos_world_to_map(pos)
+    local cam_pos = device().cam_pos
+    local right, forward = self:to_camera_space(pos.x - cam_pos.x, pos.z - cam_pos.z)
+
+    local x = self.m_player.x + right * self.m_resolution / screen_scale_w
+    local y = self.m_player.y - forward * self.m_resolution / screen_scale_h
+
+    return vector2():set(x, y)
+end
+
+function tacmap_projection:dir_world_to_map(dir)
+    local right, forward = self:to_camera_space(dir.x, dir.z)
+
+    return math.atan2(-right, forward)
+end
+
+function tacmap_projection:get_bounds_intersection(map_pos)
+    local px, py = self.m_player.x, self.m_player.y
+    local rx, ry = map_pos.x - px, map_pos.y - py
+    local nearest
+
+    for i = 1, #self.m_bounds do
+        local a = self.m_bounds[i]
+        local b = self.m_bounds[i % #self.m_bounds + 1]
+        local ax, ay = a.x - px, a.y - py
+        local ex, ey = b.x - a.x, b.y - a.y
+
+        -- Solve player + ray * u = a + edge * t, with t along the edge and u along the ray
+        local denom = cross(rx, ry, ex, ey)
+        if not fis_zero(denom, 1e-6) then
+            local t = cross(ax, ay, rx, ry) / denom
+            local u = cross(ax, ay, ex, ey) / denom
+            if t >= 0 and t <= 1 and u > 0 and (not nearest or u < nearest) then
+                nearest = u
+            end
+        end
+    end
+
+    if not nearest then
+        return nil, nil
+    end
+
+    local heading = math.atan2(rx * screen_scale_w, ry * screen_scale_h)
+    return vector2():set(px + rx * nearest, py + ry * nearest), heading
+end
+
+function tacmap_projection:is_within_bounds(map_pos)
+    local inside = false
+
+    local j = #self.m_bounds
+    for i = 1, #self.m_bounds do
+        local vi = self.m_bounds[i]
+        local vj = self.m_bounds[j]
+
+        -- Counts the polygon edges crossed by a ray going right from the point
+        if (vi.y > map_pos.y) ~= (vj.y > map_pos.y) then
+            local edge_x = vi.x + (vj.x - vi.x) * (map_pos.y - vi.y) / (vj.y - vi.y)
+            if map_pos.x < edge_x then
+                inside = not inside
+            end
+        end
+
+        j = i
+    end
+
+    return inside
+end

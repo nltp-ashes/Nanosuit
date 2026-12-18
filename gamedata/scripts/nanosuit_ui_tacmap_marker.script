@@ -1,0 +1,90 @@
+---==================================================================================================================---
+---                                                                                                                  ---
+---    Original Author(s) : NLTP_ASHES                                                                               ---
+---    Edited : N/A                                                                                                  ---
+---    Date : 14/12/2026                                                                                             ---
+---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
+---                                                                                                                  ---
+---    Script used to define a marker of the Nanosuit tactical map : something placed somewhere, that knows how it   ---
+---    looks.                                                                                                        ---
+---                                                                                                                  ---
+---    - Every derived marker places itself in its constructor, with set_object or set_position.                     ---
+---    - An object marker follows the online object, then its server position while it is offline on this level.     ---
+---                                                                                                                  ---
+---==================================================================================================================---
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Constants, global variables and imported functions
+-- ---------------------------------------------------------------------------------------------------------------------
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Marker class
+-- ---------------------------------------------------------------------------------------------------------------------
+
+class "abstract_marker"
+
+function abstract_marker:__init(layer)
+    -- Variables
+    self.m_layer = layer
+    self.m_id = nil
+    self.m_pos = nil
+    self.m_level_name = nil
+end
+
+function abstract_marker:__finalize()
+end
+
+function abstract_marker:set_object(id)
+    self.m_id = id
+    self.m_pos = nil
+    self.m_level_name = nil
+end
+
+function abstract_marker:set_position(pos, level_name)
+    self.m_id = nil
+    self.m_pos = pos
+    self.m_level_name = level_name
+end
+
+function abstract_marker:locate()
+    if self.m_id then
+        local obj = level.object_by_id(self.m_id)
+        if obj then
+            return obj:position(), obj:direction()
+        end
+        local se_obj = alife_object(self.m_id)
+        if se_obj and nanosuit_utils.is_on_current_level(se_obj.m_game_vertex_id) then
+            return se_obj.position, nil
+        end
+        return nil, nil
+    end
+
+    if level.name() ~= self.m_level_name then
+        return nil, nil
+    end
+    return self.m_pos, nil
+end
+
+function abstract_marker:get_layer()
+    return self.m_layer
+end
+
+function abstract_marker:get_texture()
+    error("abstract_marker:get_texture must be implemented by the derived marker")
+end
+
+function abstract_marker:get_color(theme)
+    error("abstract_marker:get_color must be implemented by the derived marker")
+end
+
+function abstract_marker:get_size()
+    return vector2():set(10, 10)
+end
+
+function abstract_marker:rotates()
+    return false
+end
+
+function abstract_marker:get_edge_texture()
+    return nil
+end

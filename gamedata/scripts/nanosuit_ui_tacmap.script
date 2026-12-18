@@ -2,16 +2,29 @@
 ---                                                                                                                  ---
 ---    Original Author(s) : NLTP_ASHES                                                                               ---
 ---    Edited : N/A                                                                                                  ---
----    Date : 12/12/2026                                                                                             ---
+---    Date : 14/12/2026                                                                                             ---
 ---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
 ---                                                                                                                  ---
 ---    Script used to handle the Nanosuit tactical map UI.                                                           ---
+---                                                                                                                  ---
+---    To add markers from another addon, wrap ui_tacmap:create_sources :                                            ---
+---    - call the original, then add a source under a unique name to the table it returns                            ---
+---    - the source derives from nanosuit_ui_tacmap_source.abstract_source                                           ---
+---    - its markers derive from nanosuit_ui_tacmap_marker.abstract_marker                                           ---
+---                                                                                                                  ---
+---    To add a layer, add an entry to nanosuit_utils.tacmap_layers_enum in on_game_start :                          ---
+---    - lower values are drawn first (e.g. 1.5 draws between objects and tasks)                                     ---
+---    - use a value no other layer uses                                                                             ---
+---    - add to the table, never replace it, since every script holds the same table                                 ---
 ---                                                                                                                  ---
 ---==================================================================================================================---
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- Constants, global variables and imported functions
 -- ---------------------------------------------------------------------------------------------------------------------
+
+-- Imports
+tacmap_sources_enum     = nanosuit_utils.tacmap_sources_enum
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- Tactical map UI class
@@ -23,6 +36,9 @@ function ui_tacmap:__init(parent) super()
     -- Variables
     self.m_parent = parent
     self.m_show_minimap = ui_options.get([[video/hud/show_minimap]])
+    self.m_range = 85
+    self.m_projection = nanosuit_ui_tacmap_projection.tacmap_projection(self.m_range)
+    self.m_sources = self:create_sources()
 
     -- Build UI
     self.m_xml = CScriptXmlInit()
@@ -35,13 +51,9 @@ function ui_tacmap:__init(parent) super()
     self.m_ui_outline:SetTextureColor(self.m_parent.m_theme.shared.outline)
     nanosuit_utils.scale_ui_element(self.m_ui_outline, true, true, "left")
 
-    self.m_ui_visibility_bar_background = self.m_xml:InitStatic("visibility_bar_background", self)
-    self.m_ui_visibility_bar_background:SetTextureColor(self.m_parent.m_theme.tacmap.visibility_bg)
-    nanosuit_utils.scale_ui_element(self.m_ui_visibility_bar_background, true, true, "left")
-
-    self.m_ui_visibility_bar = self.m_xml:InitProgressBar("visibility_bar", self)
-    nanosuit_utils.scale_ui_element(self.m_ui_visibility_bar, true, true, "left")
-    nanosuit_utils.scale_ui_element(self.m_ui_visibility_bar:GetProgressStatic(), false, true, "left", self.m_ui_visibility_bar:GetWidth())
+    self.m_ui_visibility = nanosuit_ui_tacmap_visibility.ui_tacmap_visibility(self)
+    self.m_ui_visibility:Show(true)
+    self:AttachChild(self.m_ui_visibility)
 
     self.m_ui_map = nanosuit_ui_tacmap_map.ui_tacmap_map(self)
     self.m_ui_map:Show(true)
@@ -63,15 +75,23 @@ function ui_tacmap:__finalize()
 end
 
 function ui_tacmap:destroy()
+    self.m_ui_visibility:destroy()
     self.m_ui_map:destroy()
+    nanosuit_utils.destroy_table(self.m_sources)
     self.m_parent = nil
+end
+
+function ui_tacmap:create_sources()
+    return {
+        [tacmap_sources_enum.creatures] = nanosuit_ui_tacmap_source_creatures.tacmap_source_creatures(self.m_range),
+        [tacmap_sources_enum.tasks]     = nanosuit_ui_tacmap_source_tasks.tacmap_source_tasks(),
+    }
 end
 
 function ui_tacmap:Update()
     CUIScriptWnd.Update(self)
 
     self:update_outline()
-    self:update_visibility()
 end
 
 function ui_tacmap:update_outline()
@@ -80,27 +100,6 @@ function ui_tacmap:update_outline()
     else
         self.m_ui_outline:SetTextureColor(self.m_parent.m_theme.shared.outline)
     end
-end
-
-function ui_tacmap:update_visibility()
-    if not self:is_enabled() then
-        self.m_ui_visibility_bar:SetProgressPos(0)
-        return
-    end
-
-    local vis = db.actor:get_actor_visibility()
-
-    if vis < 0.25 then
-        self.m_ui_visibility_bar:SetColor(self.m_parent.m_theme.tacmap.visibility_very_low)
-    elseif vis < 0.5 then
-        self.m_ui_visibility_bar:SetColor(self.m_parent.m_theme.tacmap.visibility_low)
-    elseif vis < 0.75 then
-        self.m_ui_visibility_bar:SetColor(self.m_parent.m_theme.tacmap.visibility_high)
-    else
-        self.m_ui_visibility_bar:SetColor(self.m_parent.m_theme.tacmap.visibility_very_high)
-    end
-
-    self.m_ui_visibility_bar:SetProgressPos(vis * 100)
 end
 
 function ui_tacmap:is_enabled()

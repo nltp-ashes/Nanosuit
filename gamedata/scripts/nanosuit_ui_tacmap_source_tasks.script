@@ -1,0 +1,56 @@
+---==================================================================================================================---
+---                                                                                                                  ---
+---    Original Author(s) : NLTP_ASHES                                                                               ---
+---    Edited : N/A                                                                                                  ---
+---    Date : 14/12/2026                                                                                             ---
+---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
+---                                                                                                                  ---
+---    Script used to show the targets of the player's active tasks on the Nanosuit tactical map.                    ---
+---                                                                                                                  ---
+---==================================================================================================================---
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Constants, global variables and imported functions
+-- ---------------------------------------------------------------------------------------------------------------------
+
+-- Imports
+tacmap_sources_enum = nanosuit_utils.tacmap_sources_enum
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- General functions
+-- ---------------------------------------------------------------------------------------------------------------------
+
+txr_routes_open_route = txr_routes.open_route
+txr_routes.open_route = function(...)
+    local ret = txr_routes_open_route(...)
+
+    local instance = nanosuit_core.instance
+    local source = instance and instance.m_hud.m_ui_tacmap.m_sources[tacmap_sources_enum.tasks]
+    if source then
+        source.m_task_targets.m_route_planner:refresh_unlocked()
+    end
+
+    return ret
+end
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Tasks source class
+-- ---------------------------------------------------------------------------------------------------------------------
+
+class "tacmap_source_tasks" (nanosuit_ui_tacmap_source.abstract_source)
+
+function tacmap_source_tasks:__init() super(2000) -- 0.5 Hz
+    -- Variables
+    self.m_task_targets = nanosuit_task_targets.task_targets()
+end
+
+function tacmap_source_tasks:__finalize()
+end
+
+function tacmap_source_tasks:refresh()
+    self.m_markers = {}
+
+    for id, primary in pairs(self.m_task_targets:get_all()) do
+        self.m_markers[id] = nanosuit_ui_tacmap_marker_task.marker_task(id, primary)
+    end
+end

@@ -1,0 +1,50 @@
+---==================================================================================================================---
+---                                                                                                                  ---
+---    Original Author(s) : NLTP_ASHES                                                                               ---
+---    Edited : N/A                                                                                                  ---
+---    Date : 14/12/2026                                                                                             ---
+---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
+---                                                                                                                  ---
+---    Script used to define a source of the Nanosuit tactical map : something that decides which markers exist.     ---
+---                                                                                                                  ---
+---    - Derived sources implement refresh, called once per update rate (0 refreshes on every map update).           ---
+---    - Markers go in m_markers, under keys that only need to be unique within the source.                          ---
+---                                                                                                                  ---
+---==================================================================================================================---
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Constants, global variables and imported functions
+-- ---------------------------------------------------------------------------------------------------------------------
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Source class
+-- ---------------------------------------------------------------------------------------------------------------------
+
+class "abstract_source"
+
+function abstract_source:__init(update_rate)
+    -- Variables
+    self.m_update_rate = update_rate
+    self.m_last_update = nil
+    self.m_markers = {}
+end
+
+function abstract_source:__finalize()
+end
+
+function abstract_source:destroy()
+end
+
+function abstract_source:update()
+    local tg = time_global()
+    if self.m_last_update and tg - self.m_last_update < self.m_update_rate then
+        return
+    end
+    self.m_last_update = tg
+
+    self:refresh()
+end
+
+function abstract_source:refresh()
+    error("abstract_source:refresh must be implemented by the derived source")
+end

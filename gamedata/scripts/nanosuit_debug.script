@@ -2,7 +2,7 @@
 ---                                                                                                                  ---
 ---    Original Author(s) : NLTP_ASHES                                                                               ---
 ---    Edited : N/A                                                                                                  ---
----    Date : 21/11/2026                                                                                             ---
+---    Date : 12/12/2026                                                                                             ---
 ---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
 ---                                                                                                                  ---
 ---    Script used to execute debug functions to help in development.                                                ---
@@ -37,9 +37,9 @@ function on_key_press_tacmap(dik)
 
     local pos = nil
     if poly_point == 0 then
-        pos = tacmap.m_player
+        pos = tacmap.m_projection.m_player
     else
-        pos = tacmap.m_tacmap_bounds[poly_point]
+        pos = tacmap.m_projection.m_bounds[poly_point]
     end
 
     local transform = holding_ctrl and 10 or 1
@@ -209,13 +209,13 @@ function actor_on_update_tacmap_border()
     end
     local ui_tacmap = core.m_hud.m_ui_tacmap
 
-    local pos1 = game.ui2world(ui_tacmap.m_ui_map.m_tacmap_bounds[1])
-    local pos2 = game.ui2world(ui_tacmap.m_ui_map.m_tacmap_bounds[2])
-    local pos3 = game.ui2world(ui_tacmap.m_ui_map.m_tacmap_bounds[3])
-    local pos4 = game.ui2world(ui_tacmap.m_ui_map.m_tacmap_bounds[4])
-    local pos5 = game.ui2world(ui_tacmap.m_ui_map.m_tacmap_bounds[5])
-    local pos6 = game.ui2world(ui_tacmap.m_ui_map.m_tacmap_bounds[6])
-    local pos7 = game.ui2world(ui_tacmap.m_ui_map.m_tacmap_bounds[7])
+    local pos1 = game.ui2world(ui_tacmap.m_projection.m_bounds[1])
+    local pos2 = game.ui2world(ui_tacmap.m_projection.m_bounds[2])
+    local pos3 = game.ui2world(ui_tacmap.m_projection.m_bounds[3])
+    local pos4 = game.ui2world(ui_tacmap.m_projection.m_bounds[4])
+    local pos5 = game.ui2world(ui_tacmap.m_projection.m_bounds[5])
+    local pos6 = game.ui2world(ui_tacmap.m_projection.m_bounds[6])
+    local pos7 = game.ui2world(ui_tacmap.m_projection.m_bounds[7])
 
     if not line1 then
         line1 = debug_render.add_object(99001, DBG_ScriptObject.line):cast_dbg_line()

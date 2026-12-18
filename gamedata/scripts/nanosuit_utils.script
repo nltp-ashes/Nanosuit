@@ -2,7 +2,7 @@
 ---                                                                                                                  ---
 ---    Original Author(s) : NLTP_ASHES                                                                               ---
 ---    Edited : N/A                                                                                                  ---
----    Date : 12/12/2026                                                                                             ---
+---    Date : 18/12/2026                                                                                             ---
 ---    License : Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)           ---
 ---                                                                                                                  ---
 ---    Script used to define various common functions defined in the scripts of the Nanosuit addon.                  ---
@@ -15,12 +15,14 @@
 
 -- Configs
 ini_locations           = ini_file_ex([[named_locations.ltx]])
+ini_sr_teleport         = ini_file_ex([[sr_teleport_sections.ltx]])
 
 -- Constants
 screen_scale_w          = device().width / 1024
 screen_scale_h          = device().height / 768
 contrast_ramp_start     = 0.12
 contrast_ramp_end       = 0.25
+level_changer_radius    = 50
 
 -- Enums
 actor_slots_enum        = { none = 0, knife = 1, pistol = 2, rifle = 3, grenade = 4, binoculars = 5, bolt = 6, outfit = 7, pda = 8, detector = 9, torch = 10, artefact = 11, helmet = 12, backpack = 13, animation = 14 }
@@ -42,6 +44,11 @@ themes_enum             = { nanosuit_1 = "nanosuit_1", nanosuit_korean = "nanosu
 cloak_shaders_enum      = { crysis = "crysis", lv = "lv", legacy = "legacy" }
 log_levels_enum         = { debug = "DEBUG", info = "INFO", warning = "WARNING", error = "ERROR" }
 log_levels_prefix_enum  = { [log_levels_enum.debug] = "+", [log_levels_enum.info] = "", [log_levels_enum.warning] = "~", [log_levels_enum.error] = "!" }
+tacmap_layers_enum      = { object = 1, task = 2 }
+tacmap_sources_enum     = { creatures = "creatures", tasks = "tasks" }
+
+-- Globals
+level_changers_by_level = {}
 
 -- Whitelists
 machine_guns_whitelist = {
@@ -52,6 +59,13 @@ machine_guns_whitelist = {
     ["mar_smart_terrain_10_5_minigun"] = true,
     ["z1_pkm_cover"] = true,
     ["z3_pkm_cover"] = true,
+}
+renderers = {
+    ["renderer_r4"] = renderers_enum.dx11,
+    ["renderer_r3"] = renderers_enum.dx10,
+    ["renderer_r2a"] = renderers_enum.dx9,
+    ["renderer_r2.5"] = renderers_enum.dx9,
+    ["renderer_r1"] = renderers_enum.dx8,
 }
 
 -- ---------------------------------------------------------------------------------------------------------------------
@@ -272,6 +286,118 @@ function version_to_number(version)
     return tonumber(major) * 1000000 + tonumber(minor) * 1000 + tonumber(patch)
 end
 
+--- Function used to destroy every element of a table, emptying the table as it goes.
+--- Every element must have a destroy method.
+--- @param tbl table
+function destroy_table(tbl)
+    for key, element in pairs(tbl) do
+        element:destroy()
+        tbl[key] = nil
+    end
+end
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Game graph functions
+-- ---------------------------------------------------------------------------------------------------------------------
+
+--- Function used to get the name of the level a game vertex is on.
+--- @param gvid number
+--- @return string
+function get_level_name(gvid)
+    return alife():level_name(game_graph():vertex(gvid):level_id())
+end
+
+--- Function used to know if a game vertex is on the level the player is on.
+--- @param gvid number
+--- @return boolean
+function is_on_current_level(gvid)
+    return game_graph():vertex(gvid):level_id() == alife():level_id()
+end
+
+--- Function used to get a position in the global coordinates vanilla gives every level (global_position.script).
+--- @param pos vector
+--- @param gvid number
+--- @return vector|nil nil when the level has no global coordinates, like a level added by another addon
+function get_global_position(pos, gvid)
+    local level_id = game_graph():vertex(gvid):level_id()
+    if not global_position.level_offsets[level_id] then
+        return nil
+    end
+    return global_position.from(pos, level_id)
+end
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Level changer functions
+-- ---------------------------------------------------------------------------------------------------------------------
+
+function server_entity_on_register(se_obj)
+    if isLc(se_obj) then
+        local level_name = get_level_name(se_obj.m_game_vertex_id)
+        level_changers_by_level[level_name] = level_changers_by_level[level_name] or {}
+        level_changers_by_level[level_name][se_obj.id] = se_obj
+    end
+end
+
+function server_entity_on_unregister(se_obj)
+    if isLc(se_obj) then
+        level_changers_by_level[get_level_name(se_obj.m_game_vertex_id)][se_obj.id] = nil
+    end
+end
+
+--- Function used to know if the player has unlocked a txr_routes route, the same way as ui_sr_teleport.
+--- scan_route also records the routes a faction starts with as unlocked.
+--- @param story_id string
+--- @return boolean
+function is_route_unlocked(story_id)
+    if alife_storage_manager.get_state().opened_routes then
+        return true
+    end
+    return mlr_utils.load_var("routes_" .. story_id) or txr_routes.scan_route(story_id)
+end
+
+--- Function used to get where taking a txr_routes route lands the player, as a game vertex and a position.
+--- The route's restrictor drops the player on a level changer, whose destination is the landing point. A route with no
+--- level changer near its drop point is a teleport on its own level, landing on the drop point.
+--- @param story_id string
+--- @return number, vector
+function get_route_landing(story_id)
+    local se_sr = get_story_se_object(story_id)
+    local level_name = get_level_name(se_sr.m_game_vertex_id)
+    local drop = get_route_drop(story_id)
+    local lc = get_nearest_level_changer(level_name, drop)
+    if not lc then
+        return se_sr.m_game_vertex_id, drop
+    end
+    return lc.dest_game_vertex_id, vector():set(lc.dest_position)
+end
+
+--- Function used to get where the restrictor of a txr_routes route drops the player, the same way as ui_sr_teleport.
+--- @param story_id string
+--- @return vector
+function get_route_drop(story_id)
+    local pos = ini_sr_teleport:r_string_ex(story_id, "position")
+    if pos then
+        local p = str_explode(pos, ",")
+        return vector():set(tonumber(p[1]), tonumber(p[2]), tonumber(p[3]))
+    end
+    return patrol(ini_sr_teleport:r_string_ex(story_id, "path")):point(0)
+end
+
+--- Function used to get the level changer nearest to a position on a level, within level_changer_radius.
+--- @param level_name string
+--- @param pos vector
+--- @return cse_alife_level_changer|nil
+function get_nearest_level_changer(level_name, pos)
+    local nearest, nearest_dist = nil, level_changer_radius
+    for _, lc in pairs(level_changers_by_level[level_name] or {}) do
+        local dist = lc.position:distance_to(pos)
+        if dist < nearest_dist then
+            nearest, nearest_dist = lc, dist
+        end
+    end
+    return nearest
+end
+
 -- ---------------------------------------------------------------------------------------------------------------------
 -- Renderer functions
 -- ---------------------------------------------------------------------------------------------------------------------
@@ -279,135 +405,12 @@ end
 --- Function used to get the current renderer used by the game.
 --- @return renderers_enum
 function get_renderer()
-    local renderers = {
-        ["renderer_r4"] = renderers_enum.dx11,
-        ["renderer_r3"] = renderers_enum.dx10,
-        ["renderer_r2a"] = renderers_enum.dx9,
-        ["renderer_r2.5"] = renderers_enum.dx9,
-        ["renderer_r1"] = renderers_enum.dx8,
-    }
-
     return renderers[get_console_cmd(0, "renderer")]
 end
 
 function is_modern_renderer()
     local renderer = nanosuit_utils.get_renderer()
     return renderer == renderers_enum.dx11 or renderer == renderers_enum.dx10
-end
-
--- ---------------------------------------------------------------------------------------------------------------------
--- Task functions
--- ---------------------------------------------------------------------------------------------------------------------
-
---- Function used to get all the current targets of active tasks.
---- The function returns for each target ID, the task ID, the target object, and the task type.
---- @param route_plans table cache of route plans by source and target map, kept by the caller between calls
---- @return table
-function get_all_task_targets(route_plans)
-    local targets = {}
-
-    -- Go through real game tasks
-    local tm = task_manager.get_task_manager()
-    for tsk_id, tsk in pairs(tm.task_info) do
-        local obj = this.get_true_task_target(tsk_id, route_plans)
-        if obj then
-            targets[obj:id()] = { tsk_id = tsk_id, obj = obj, primary = tsk.storyline, secondary = not tsk.storyline }
-        end
-    end
-
-    -- Specific case for guide task
-    if tasks_guide.curr_guid and tasks_guide.curr_guid.id_smart then
-        local obj = level.object_by_id(tasks_guide.curr_guid.id_smart)
-        if obj then
-            targets[obj:id()] = { tsk_id = nil, obj = obj, primary = false, secondary = true }
-        end
-    end
-
-    return targets
-end
-
---- Function used to get the current target of a task by its ID.
---- The function returns a game object or nil if there is no target.
---- @param tsk_id number
---- @param route_plans table cache of route plans by source and target map, kept by the caller between calls
---- @return game_object
-function get_true_task_target(tsk_id, route_plans)
-    -- Check if task is still active (tasks in task_manager.task_info can be completed but not yet removed)
-    if db.actor:get_task(tsk_id, true) == nil then
-        return nil
-    end
-
-    -- Get task
-    local tm = task_manager.get_task_manager()
-    local tsk = tm.task_info[tsk_id]
-
-    -- Start with target pointed by task
-    local target_id = tsk.current_target
-    if not target_id then
-        return nil
-    end
-
-    -- Get server object (and verify its existence, task_manager updates slowly enough that object can be gone already)
-    local se_obj = alife_object(target_id)
-    if not se_obj then
-        return nil
-    end
-
-    -- Special case for squads : they don't have game objects, so we target a member instead
-    if nanosuit_utils.is_squad(se_obj) then
-        for member in se_obj:squad_members() do
-            target_id = member.id
-        end
-    end
-
-    -- Always return the top most item in the inventory owner chain
-    local obj = level.object_by_id(target_id)
-    while obj and obj:parent() ~= nil do
-        obj = obj:parent()
-    end
-
-    -- Refresh server object if needed
-    if obj and se_obj.id ~= obj:id() then
-        se_obj = alife_object(obj:id())
-    end
-
-    -- If target is on another level, point to the optimal level changer towards the target
-    if se_obj and not simulation_objects.is_on_the_same_level(alife():actor(), se_obj) then
-        -- Source level (player location)
-        local src_level = level.name()
-
-        -- Target level (object location)
-        local obj_lid = game_graph():vertex(se_obj.m_game_vertex_id):level_id()
-        local tgt_level = obj_lid and obj_lid < 50 and alife():level_name(obj_lid)
-
-        -- Levels added by addons that did not register in txr_routes have no route to plan through
-        local src_map = txr_routes.sec_to_map[src_level]
-        local tgt_map = txr_routes.sec_to_map[tgt_level]
-        if not src_map or not tgt_map then
-            return nil
-        end
-
-        -- Calculate travel plan, or reuse it (a plan only depends on its maps; false caches "no route")
-        local plans_from_src = route_plans[src_map]
-        if not plans_from_src then
-            plans_from_src = {}
-            route_plans[src_map] = plans_from_src
-        end
-        local plan = plans_from_src[tgt_map]
-        if plan == nil then
-            plan = this.get_route_plan_to_target(src_map, tgt_map, {}) or false
-            plans_from_src[tgt_map] = plan
-        end
-
-        -- Get level changers between source level and next level in plan
-        local lcs = plan and txr_routes.get_route(plan[1], plan[2])
-
-        -- Fetch game object of level changer
-        local lc_se = lcs and get_story_se_object(lcs[1])
-        return lc_se and level.object_by_id(lc_se.id)
-    end
-
-    return obj
 end
 
 -- ---------------------------------------------------------------------------------------------------------------------
@@ -434,135 +437,6 @@ end
 --- @return nil
 function remove_unique_call(callback)
     RemoveUniqueCall(callback)
-end
-
--- ---------------------------------------------------------------------------------------------------------------------
--- Route functions
--- ---------------------------------------------------------------------------------------------------------------------
-
--- Helper: build banned lookup table from list
-function build_banned_table(banned_levels)
-    local banned = {}
-    if banned_levels then
-        for _, lvl in ipairs(banned_levels) do
-            banned[lvl] = true
-        end
-    end
-    return banned
-end
-
--- Helper: get neighbors for a level, excluding banned
-function get_neighbors(level, banned)
-    local neighbors = {}
-    local transitions = txr_routes.routes[level]
-    if transitions then
-        for neighbor, story_ids in pairs(transitions) do
-            if not banned[neighbor] then
-                local story_id = story_ids[1]
-                table.insert(neighbors, { level = neighbor, story_id = story_id })
-            end
-        end
-    end
-    return neighbors
-end
-
--- Helper: get position of transition object for a given story id
-function get_transition_pos(story_id)
-    local obj = get_story_se_object(story_id)
-    if obj and obj.position then
-        return obj.position
-    end
-    return nil
-end
-
--- Helper: collect all unique levels (sources and destinations), excluding banned
-function collect_all_levels(banned)
-    local all_levels = {}
-    for src, transitions in pairs(txr_routes.routes) do
-        if not banned[src] then
-            all_levels[src] = true
-        end
-        for dst in pairs(transitions) do
-            if not banned[dst] then
-                all_levels[dst] = true
-            end
-        end
-    end
-    return all_levels
-end
-
-function get_route_plan_to_target(start, target, banned_levels)
-    local banned = build_banned_table(banned_levels)
-    if banned[start] or banned[target] then
-        return nil
-    end
-    if start == target then
-        return { start }
-    end
-
-    local visited = {}
-    local dist = {}
-    local prev = {}
-    local queue = {}
-
-    local all_levels = collect_all_levels(banned)
-    for k in pairs(all_levels) do
-        dist[k] = math.huge
-        prev[k] = nil
-    end
-    dist[start] = 0
-    table.insert(queue, { level = start, cost = 0 })
-
-    while #queue > 0 do
-        table.sort(queue, function(a, b)
-            return a.cost < b.cost
-        end)
-        local current = table.remove(queue, 1)
-        local curr_level = current.level
-        if not visited[curr_level] then
-            visited[curr_level] = true
-            if curr_level == target then
-                break
-            end
-
-            local curr_neighbors = get_neighbors(curr_level, banned)
-            local curr_pos = nil
-            if curr_level ~= start then
-                local incoming = txr_routes.routes[prev[curr_level]] and txr_routes.routes[prev[curr_level]][curr_level]
-                if incoming then
-                    curr_pos = get_transition_pos(incoming[1])
-                end
-            end
-
-            for _, neighbor in ipairs(curr_neighbors) do
-                local n_level = neighbor.level
-                if not visited[n_level] and not banned[n_level] then
-                    local n_pos = get_transition_pos(neighbor.story_id)
-                    local step_dist = 1
-                    if curr_pos and n_pos then
-                        step_dist = curr_pos:distance_to(n_pos)
-                    end
-                    local alt = dist[curr_level] + step_dist
-                    if alt < dist[n_level] then
-                        dist[n_level] = alt
-                        prev[n_level] = curr_level
-                        table.insert(queue, { level = n_level, cost = alt })
-                    end
-                end
-            end
-        end
-    end
-
-    local path = {}
-    local u = target
-    if not prev[u] and start ~= target then
-        return nil
-    end
-    while u do
-        table.insert(path, 1, u)
-        u = prev[u]
-    end
-    return path
 end
 
 -- ---------------------------------------------------------------------------------------------------------------------
@@ -704,4 +578,13 @@ function is_true_car(obj)
         return false
     end
     return IsCar(obj) and not is_machine_gun(obj)
+end
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Callbacks registration
+-- ---------------------------------------------------------------------------------------------------------------------
+
+function on_game_start()
+    RegisterScriptCallback("server_entity_on_register", server_entity_on_register)
+    RegisterScriptCallback("server_entity_on_unregister", server_entity_on_unregister)
 end
